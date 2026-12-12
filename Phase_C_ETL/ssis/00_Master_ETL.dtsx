@@ -1,0 +1,186 @@
+<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+  DTS:refId="Package"
+  DTS:CreationDate="12/12/2026 16:05:00 PM"
+  DTS:CreationName="Microsoft.Package"
+  DTS:CreatorComputerName="WORKSTATION"
+  DTS:CreatorName="BI_PhaseC"
+  DTS:DTSID="{C0000001-0000-0000-0000-000000000001}"
+  DTS:ExecutableType="Microsoft.Package"
+  DTS:LastModifiedProductVersion="16.0.5035.3"
+  DTS:LocaleID="1036"
+  DTS:ObjectName="00_Master_ETL"
+  DTS:PackageType="5"
+  DTS:VersionBuild="2"
+  DTS:VersionGUID="{C0000001-0000-0000-0000-000000000002}">
+  <DTS:Property DTS:Name="PackageFormatVersion">8</DTS:Property>
+  <DTS:PackageParameters>
+    <DTS:PackageParameter DTS:CreationName="" DTS:DataType="8" DTS:DTSID="{C0000001-0001-0000-0000-000000000001}" DTS:ObjectName="ServeurSQL">
+      <DTS:Property DTS:DataType="8" DTS:Name="ParameterValue">localhost</DTS:Property>
+    </DTS:PackageParameter>
+    <DTS:PackageParameter DTS:CreationName="" DTS:DataType="8" DTS:DTSID="{C0000001-0001-0000-0000-000000000002}" DTS:ObjectName="BaseOLTP">
+      <DTS:Property DTS:DataType="8" DTS:Name="ParameterValue">Gr02_Ventes_OLTP</DTS:Property>
+    </DTS:PackageParameter>
+    <DTS:PackageParameter DTS:CreationName="" DTS:DataType="8" DTS:DTSID="{C0000001-0001-0000-0000-000000000003}" DTS:ObjectName="BaseStaging">
+      <DTS:Property DTS:DataType="8" DTS:Name="ParameterValue">Gr02_Ventes_Staging</DTS:Property>
+    </DTS:PackageParameter>
+    <DTS:PackageParameter DTS:CreationName="" DTS:DataType="8" DTS:DTSID="{C0000001-0001-0000-0000-000000000004}" DTS:ObjectName="BaseODS">
+      <DTS:Property DTS:DataType="8" DTS:Name="ParameterValue">Gr02_Ventes_ODS</DTS:Property>
+    </DTS:PackageParameter>
+    <DTS:PackageParameter DTS:CreationName="" DTS:DataType="8" DTS:DTSID="{C0000001-0001-0000-0000-000000000005}" DTS:ObjectName="BaseDWH">
+      <DTS:Property DTS:DataType="8" DTS:Name="ParameterValue">Gr02_Ventes_DWH</DTS:Property>
+    </DTS:PackageParameter>
+    <DTS:PackageParameter DTS:CreationName="" DTS:DataType="8" DTS:DTSID="{C0000001-0001-0000-0000-000000000006}" DTS:ObjectName="CheminCSV">
+      <DTS:Property DTS:DataType="8" DTS:Name="ParameterValue">00_sources\campagnes_promotionnelles_externes.csv</DTS:Property>
+    </DTS:PackageParameter>
+    <DTS:PackageParameter DTS:CreationName="" DTS:DataType="8" DTS:DTSID="{C0000001-0001-0000-0000-000000000007}" DTS:ObjectName="CheminCSV_Sha256">
+      <DTS:Property DTS:DataType="8" DTS:Name="ParameterValue">00_sources\campagnes_promotionnelles_externes.csv.sha256</DTS:Property>
+    </DTS:PackageParameter>
+    <DTS:PackageParameter DTS:CreationName="" DTS:DataType="8" DTS:DTSID="{C0000001-0001-0000-0000-000000000008}" DTS:ObjectName="LotEtlId">
+      <DTS:Property DTS:DataType="8" DTS:Name="ParameterValue">AUTO</DTS:Property>
+    </DTS:PackageParameter>
+    <DTS:PackageParameter DTS:CreationName="" DTS:DataType="3" DTS:DTSID="{C0000001-0001-0000-0000-000000000009}" DTS:ObjectName="AutoriserReinitDWH">
+      <DTS:Property DTS:DataType="3" DTS:Name="ParameterValue">0</DTS:Property>
+    </DTS:PackageParameter>
+  </DTS:PackageParameters>
+  <DTS:Variables>
+    <DTS:Variable DTS:CreationName="" DTS:DTSID="{C0000001-0002-0000-0000-000000000001}" DTS:EvaluateAsExpression="True" DTS:Expression="@[$Package::LotEtlId] == &quot;AUTO&quot; ? &quot;LOT_SSIS_&quot; + (DT_WSTR,4)YEAR(GETUTCDATE()) + RIGHT(&quot;0&quot; + (DT_WSTR,2)MONTH(GETUTCDATE()), 2) + RIGHT(&quot;0&quot; + (DT_WSTR,2)DAY(GETUTCDATE()), 2) + &quot;_&quot; + RIGHT(&quot;0&quot; + (DT_WSTR,2)DATEPART(&quot;hh&quot;, GETUTCDATE()), 2) + RIGHT(&quot;0&quot; + (DT_WSTR,2)DATEPART(&quot;mi&quot;, GETUTCDATE()), 2) + RIGHT(&quot;0&quot; + (DT_WSTR,2)DATEPART(&quot;ss&quot;, GETUTCDATE()), 2) : @[$Package::LotEtlId]" DTS:IncludeInDebugDump="2345" DTS:Namespace="User" DTS:ObjectName="LotEtlIdEff">
+      <DTS:VariableValue DTS:DataType="8">LOT_SSIS_INIT</DTS:VariableValue>
+    </DTS:Variable>
+  </DTS:Variables>
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager DTS:refId="Package.ConnectionManagers[CM_Staging]" DTS:CreationName="OLEDB" DTS:DTSID="{C0000001-0003-0000-0000-000000000001}" DTS:ObjectName="CM_Staging">
+      <DTS:PropertyExpression DTS:Name="ConnectionString">"Data Source=" + @[$Package::ServeurSQL] + ";Initial Catalog=" + @[$Package::BaseStaging] + ";Provider=MSOLEDBSQL.1;Integrated Security=SSPI;Trust Server Certificate=True;"</DTS:PropertyExpression>
+      <DTS:ObjectData>
+        <DTS:ConnectionManager DTS:ConnectionString="Data Source=localhost;Initial Catalog=Gr02_Ventes_Staging;Provider=MSOLEDBSQL.1;Integrated Security=SSPI;Trust Server Certificate=True;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+    <DTS:ConnectionManager DTS:refId="Package.ConnectionManagers[CM_Staging_Log]" DTS:CreationName="OLEDB" DTS:DTSID="{C0000001-0003-0000-0000-000000000002}" DTS:ObjectName="CM_Staging_Log">
+      <DTS:PropertyExpression DTS:Name="ConnectionString">"Data Source=" + @[$Package::ServeurSQL] + ";Initial Catalog=" + @[$Package::BaseStaging] + ";Provider=MSOLEDBSQL.1;Integrated Security=SSPI;Trust Server Certificate=True;"</DTS:PropertyExpression>
+      <DTS:ObjectData>
+        <DTS:ConnectionManager DTS:ConnectionString="Data Source=localhost;Initial Catalog=Gr02_Ventes_Staging;Provider=MSOLEDBSQL.1;Integrated Security=SSPI;Trust Server Certificate=True;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+  <DTS:Executables>
+    <DTS:Executable DTS:refId="Package\SEQ_01_Extraction_Staging" DTS:CreationName="STOCK:SEQUENCE" DTS:DTSID="{C0000001-0010-0000-0000-000000000001}" DTS:ExecutableType="STOCK:SEQUENCE" DTS:LocaleID="-1" DTS:ObjectName="SEQ_01_Extraction_Staging">
+      <DTS:Executables>
+        <DTS:Executable DTS:refId="Package\SEQ_01_Extraction_Staging\SQL_Verifier_SHA256" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:DTSID="{C0000001-0011-0000-0000-000000000001}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="SQL_Verifier_SHA256" DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2022; © 2022 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1">
+          <DTS:ObjectData>
+            <SQLTask:SqlTaskData xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" SQLTask:Connection="{C0000001-0003-0000-0000-000000000002}" SQLTask:SqlStatementSource="DECLARE @csv NVARCHAR(500) = ?;&#xA;DECLARE @sha NVARCHAR(500) = ?;&#xA;DECLARE @lot VARCHAR(40) = ?;&#xA;DECLARE @blob VARBINARY(MAX);&#xA;DECLARE @clob NVARCHAR(MAX);&#xA;DECLARE @sql1 NVARCHAR(MAX) = N'SELECT @b = BulkColumn FROM OPENROWSET(BULK ''' + REPLACE(@csv, N'''', N'''''') + N''', SINGLE_BLOB) AS x;';&#xA;DECLARE @sql2 NVARCHAR(MAX) = N'SELECT @c = BulkColumn FROM OPENROWSET(BULK ''' + REPLACE(@sha, N'''', N'''''') + N''', SINGLE_CLOB) AS y;';&#xA;EXEC sp_executesql @sql1, N'@b VARBINARY(MAX) OUTPUT', @b = @blob OUTPUT;&#xA;EXEC sp_executesql @sql2, N'@c NVARCHAR(MAX) OUTPUT', @c = @clob OUTPUT;&#xA;DECLARE @cal VARCHAR(64) = LOWER(CONVERT(VARCHAR(64), HASHBYTES('SHA2_256', @blob), 2));&#xA;SET @clob = LTRIM(RTRIM(REPLACE(REPLACE(@clob, CHAR(13), ' '), CHAR(10), ' ')));&#xA;DECLARE @att VARCHAR(64) = LOWER(LEFT(@clob, 64));&#xA;IF @att &lt;&gt; @cal&#xA;BEGIN&#xA;    DECLARE @msg NVARCHAR(400) = N'SHA-256 CSV invalide: attendu=' + @att + N', calcule=' + @cal;&#xA;    EXEC dbo.usp_Journaliser_ETL_SSIS @lot, 'S3_SHA256', N'Controle SHA-256 CSV brut', @csv, 0, 0, 0, 0, 0, 'v1.0-SSIS', 'ERREUR', @msg;&#xA;    THROW 50020, @msg, 1;&#xA;END;&#xA;EXEC dbo.usp_Journaliser_ETL_SSIS @lot, 'S3_SHA256', N'Controle SHA-256 CSV brut', @csv, 1, 1, 0, 0, 0, 'v1.0-SSIS', 'OK', NULL;">
+              <SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="$Package::CheminCSV" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="500" />
+              <SQLTask:ParameterBinding SQLTask:ParameterName="1" SQLTask:DtsVariableName="$Package::CheminCSV_Sha256" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="500" />
+              <SQLTask:ParameterBinding SQLTask:ParameterName="2" SQLTask:DtsVariableName="User::LotEtlIdEff" SQLTask:ParameterDirection="Input" SQLTask:DataType="129" SQLTask:ParameterSize="40" />
+            </SQLTask:SqlTaskData>
+          </DTS:ObjectData>
+        </DTS:Executable>
+        <DTS:Executable DTS:refId="Package\SEQ_01_Extraction_Staging\SQL_Truncate_Staging" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:DTSID="{C0000001-0011-0000-0000-000000000002}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="SQL_Truncate_Staging" DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2022; © 2022 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1">
+          <DTS:ObjectData>
+            <SQLTask:SqlTaskData xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" SQLTask:Connection="{C0000001-0003-0000-0000-000000000001}" SQLTask:SqlStatementSource="TRUNCATE TABLE dbo.stg_oltp_Zone;&#xA;TRUNCATE TABLE dbo.stg_oltp_Categorie;&#xA;TRUNCATE TABLE dbo.stg_oltp_Client;&#xA;TRUNCATE TABLE dbo.stg_oltp_Magasin;&#xA;TRUNCATE TABLE dbo.stg_oltp_Produit;&#xA;TRUNCATE TABLE dbo.stg_oltp_Ticket;&#xA;TRUNCATE TABLE dbo.stg_oltp_LigneVente;&#xA;TRUNCATE TABLE dbo.stg_csv_campagnes_promo;" />
+          </DTS:ObjectData>
+        </DTS:Executable>
+        <DTS:Executable DTS:refId="Package\SEQ_01_Extraction_Staging\SQL_Extraire_OLTP" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:DTSID="{C0000001-0011-0000-0000-000000000003}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="SQL_Extraire_OLTP" DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2022; © 2022 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1">
+          <DTS:ObjectData>
+            <SQLTask:SqlTaskData xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" SQLTask:Connection="{C0000001-0003-0000-0000-000000000001}" SQLTask:SqlStatementSource="EXEC dbo.usp_Extraire_OLTP_Vers_Staging_SSIS @lot_etl_id = ?, @base_oltp = ?;">
+              <SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="User::LotEtlIdEff" SQLTask:ParameterDirection="Input" SQLTask:DataType="129" SQLTask:ParameterSize="40" />
+              <SQLTask:ParameterBinding SQLTask:ParameterName="1" SQLTask:DtsVariableName="$Package::BaseOLTP" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="128" />
+            </SQLTask:SqlTaskData>
+          </DTS:ObjectData>
+        </DTS:Executable>
+        <DTS:Executable DTS:refId="Package\SEQ_01_Extraction_Staging\SQL_Extraire_CSV_Brut" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:DTSID="{C0000001-0011-0000-0000-000000000004}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="SQL_Extraire_CSV_Brut" DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2022; © 2022 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1">
+          <DTS:ObjectData>
+            <SQLTask:SqlTaskData xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" SQLTask:Connection="{C0000001-0003-0000-0000-000000000001}" SQLTask:SqlStatementSource="EXEC dbo.usp_Extraire_CSV_Vers_Staging_SSIS @lot_etl_id = ?, @chemin_csv = ?;">
+              <SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="User::LotEtlIdEff" SQLTask:ParameterDirection="Input" SQLTask:DataType="129" SQLTask:ParameterSize="40" />
+              <SQLTask:ParameterBinding SQLTask:ParameterName="1" SQLTask:DtsVariableName="$Package::CheminCSV" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="500" />
+            </SQLTask:SqlTaskData>
+          </DTS:ObjectData>
+        </DTS:Executable>
+      </DTS:Executables>
+      <DTS:PrecedenceConstraints>
+        <DTS:PrecedenceConstraint DTS:refId="Package\SEQ_01_Extraction_Staging.PrecedenceConstraints[S1_C1]" DTS:CreationName="" DTS:DTSID="{C0000001-0012-0000-0000-000000000001}" DTS:From="Package\SEQ_01_Extraction_Staging\SQL_Verifier_SHA256" DTS:LogicalAnd="True" DTS:ObjectName="S1_C1" DTS:To="Package\SEQ_01_Extraction_Staging\SQL_Truncate_Staging" />
+        <DTS:PrecedenceConstraint DTS:refId="Package\SEQ_01_Extraction_Staging.PrecedenceConstraints[S1_C2]" DTS:CreationName="" DTS:DTSID="{C0000001-0012-0000-0000-000000000002}" DTS:From="Package\SEQ_01_Extraction_Staging\SQL_Truncate_Staging" DTS:LogicalAnd="True" DTS:ObjectName="S1_C2" DTS:To="Package\SEQ_01_Extraction_Staging\SQL_Extraire_OLTP" />
+        <DTS:PrecedenceConstraint DTS:refId="Package\SEQ_01_Extraction_Staging.PrecedenceConstraints[S1_C3]" DTS:CreationName="" DTS:DTSID="{C0000001-0012-0000-0000-000000000003}" DTS:From="Package\SEQ_01_Extraction_Staging\SQL_Extraire_OLTP" DTS:LogicalAnd="True" DTS:ObjectName="S1_C3" DTS:To="Package\SEQ_01_Extraction_Staging\SQL_Extraire_CSV_Brut" />
+      </DTS:PrecedenceConstraints>
+    </DTS:Executable>
+    <DTS:Executable DTS:refId="Package\SEQ_02_Qualite_Staging" DTS:CreationName="STOCK:SEQUENCE" DTS:DTSID="{C0000001-0020-0000-0000-000000000001}" DTS:ExecutableType="STOCK:SEQUENCE" DTS:LocaleID="-1" DTS:ObjectName="SEQ_02_Qualite_Staging">
+      <DTS:Executables>
+        <DTS:Executable DTS:refId="Package\SEQ_02_Qualite_Staging\SQL_Controles_OLTP" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:DTSID="{C0000001-0021-0000-0000-000000000001}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="SQL_Controles_OLTP" DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2022; © 2022 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1">
+          <DTS:ObjectData>
+            <SQLTask:SqlTaskData xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" SQLTask:Connection="{C0000001-0003-0000-0000-000000000001}" SQLTask:SqlStatementSource="EXEC dbo.usp_Controles_OLTP_Staging_SSIS @lot_etl_id = ?;">
+              <SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="User::LotEtlIdEff" SQLTask:ParameterDirection="Input" SQLTask:DataType="129" SQLTask:ParameterSize="40" />
+            </SQLTask:SqlTaskData>
+          </DTS:ObjectData>
+        </DTS:Executable>
+        <DTS:Executable DTS:refId="Package\SEQ_02_Qualite_Staging\SQL_Qualite_CSV_R01_R10" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:DTSID="{C0000001-0021-0000-0000-000000000002}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="SQL_Qualite_CSV_R01_R10" DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2022; © 2022 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1">
+          <DTS:ObjectData>
+            <SQLTask:SqlTaskData xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" SQLTask:Connection="{C0000001-0003-0000-0000-000000000001}" SQLTask:SqlStatementSource="EXEC dbo.usp_Qualite_CSV_SSIS @lot_etl_id = ?;">
+              <SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="User::LotEtlIdEff" SQLTask:ParameterDirection="Input" SQLTask:DataType="129" SQLTask:ParameterSize="40" />
+            </SQLTask:SqlTaskData>
+          </DTS:ObjectData>
+        </DTS:Executable>
+      </DTS:Executables>
+      <DTS:PrecedenceConstraints>
+        <DTS:PrecedenceConstraint DTS:refId="Package\SEQ_02_Qualite_Staging.PrecedenceConstraints[S2_C1]" DTS:CreationName="" DTS:DTSID="{C0000001-0022-0000-0000-000000000001}" DTS:From="Package\SEQ_02_Qualite_Staging\SQL_Controles_OLTP" DTS:LogicalAnd="True" DTS:ObjectName="S2_C1" DTS:To="Package\SEQ_02_Qualite_Staging\SQL_Qualite_CSV_R01_R10" />
+      </DTS:PrecedenceConstraints>
+    </DTS:Executable>
+    <DTS:Executable DTS:refId="Package\SEQ_03_Chargement_ODS" DTS:CreationName="STOCK:SEQUENCE" DTS:DTSID="{C0000001-0030-0000-0000-000000000001}" DTS:ExecutableType="STOCK:SEQUENCE" DTS:LocaleID="-1" DTS:ObjectName="SEQ_03_Chargement_ODS">
+      <DTS:Executables>
+        <DTS:Executable DTS:refId="Package\SEQ_03_Chargement_ODS\SQL_Charger_ODS" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:DTSID="{C0000001-0031-0000-0000-000000000001}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="SQL_Charger_ODS" DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2022; © 2022 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1">
+          <DTS:ObjectData>
+            <SQLTask:SqlTaskData xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" SQLTask:Connection="{C0000001-0003-0000-0000-000000000001}" SQLTask:SqlStatementSource="EXEC dbo.usp_Charger_ODS_SSIS @lot_etl_id = ?, @base_ods = ?;">
+              <SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="User::LotEtlIdEff" SQLTask:ParameterDirection="Input" SQLTask:DataType="129" SQLTask:ParameterSize="40" />
+              <SQLTask:ParameterBinding SQLTask:ParameterName="1" SQLTask:DtsVariableName="$Package::BaseODS" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="128" />
+            </SQLTask:SqlTaskData>
+          </DTS:ObjectData>
+        </DTS:Executable>
+      </DTS:Executables>
+    </DTS:Executable>
+    <DTS:Executable DTS:refId="Package\SEQ_04_Chargement_Dimensions" DTS:CreationName="STOCK:SEQUENCE" DTS:DTSID="{C0000001-0040-0000-0000-000000000001}" DTS:ExecutableType="STOCK:SEQUENCE" DTS:LocaleID="-1" DTS:ObjectName="SEQ_04_Chargement_Dimensions">
+      <DTS:Executables>
+        <DTS:Executable DTS:refId="Package\SEQ_04_Chargement_Dimensions\SQL_Charger_Dimensions" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:DTSID="{C0000001-0041-0000-0000-000000000001}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="SQL_Charger_Dimensions" DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2022; © 2022 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1">
+          <DTS:ObjectData>
+            <SQLTask:SqlTaskData xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" SQLTask:Connection="{C0000001-0003-0000-0000-000000000001}" SQLTask:SqlStatementSource="EXEC dbo.usp_Charger_Dimensions_SSIS @lot_etl_id = ?, @base_ods = ?, @base_dwh = ?, @autoriser_reinit = ?;">
+              <SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="User::LotEtlIdEff" SQLTask:ParameterDirection="Input" SQLTask:DataType="129" SQLTask:ParameterSize="40" />
+              <SQLTask:ParameterBinding SQLTask:ParameterName="1" SQLTask:DtsVariableName="$Package::BaseODS" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="128" />
+              <SQLTask:ParameterBinding SQLTask:ParameterName="2" SQLTask:DtsVariableName="$Package::BaseDWH" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="128" />
+              <SQLTask:ParameterBinding SQLTask:ParameterName="3" SQLTask:DtsVariableName="$Package::AutoriserReinitDWH" SQLTask:ParameterDirection="Input" SQLTask:DataType="3" SQLTask:ParameterSize="-1" />
+            </SQLTask:SqlTaskData>
+          </DTS:ObjectData>
+        </DTS:Executable>
+      </DTS:Executables>
+    </DTS:Executable>
+    <DTS:Executable DTS:refId="Package\SEQ_05_Chargement_Faits" DTS:CreationName="STOCK:SEQUENCE" DTS:DTSID="{C0000001-0050-0000-0000-000000000001}" DTS:ExecutableType="STOCK:SEQUENCE" DTS:LocaleID="-1" DTS:ObjectName="SEQ_05_Chargement_Faits">
+      <DTS:Executables>
+        <DTS:Executable DTS:refId="Package\SEQ_05_Chargement_Faits\SQL_Charger_Faits_Et_RFM" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:DTSID="{C0000001-0051-0000-0000-000000000001}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="SQL_Charger_Faits_Et_RFM" DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2022; © 2022 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1">
+          <DTS:ObjectData>
+            <SQLTask:SqlTaskData xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" SQLTask:Connection="{C0000001-0003-0000-0000-000000000001}" SQLTask:SqlStatementSource="EXEC dbo.usp_Charger_Faits_SSIS @lot_etl_id = ?, @base_ods = ?, @base_dwh = ?;">
+              <SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="User::LotEtlIdEff" SQLTask:ParameterDirection="Input" SQLTask:DataType="129" SQLTask:ParameterSize="40" />
+              <SQLTask:ParameterBinding SQLTask:ParameterName="1" SQLTask:DtsVariableName="$Package::BaseODS" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="128" />
+              <SQLTask:ParameterBinding SQLTask:ParameterName="2" SQLTask:DtsVariableName="$Package::BaseDWH" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="128" />
+            </SQLTask:SqlTaskData>
+          </DTS:ObjectData>
+        </DTS:Executable>
+      </DTS:Executables>
+    </DTS:Executable>
+  </DTS:Executables>
+  <DTS:PrecedenceConstraints>
+    <DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[C1]" DTS:CreationName="" DTS:DTSID="{C0000001-0006-0000-0000-000000000001}" DTS:From="Package\SEQ_01_Extraction_Staging" DTS:LogicalAnd="True" DTS:ObjectName="C1" DTS:To="Package\SEQ_02_Qualite_Staging" />
+    <DTS:PrecedenceConstraint DTS:refId="Package\SEQ_02_Qualite_Staging.PrecedenceConstraints[C2]" DTS:CreationName="" DTS:DTSID="{C0000001-0006-0000-0000-000000000002}" DTS:From="Package\SEQ_02_Qualite_Staging" DTS:LogicalAnd="True" DTS:ObjectName="C2" DTS:To="Package\SEQ_03_Chargement_ODS" />
+    <DTS:PrecedenceConstraint DTS:refId="Package\SEQ_03_Chargement_ODS.PrecedenceConstraints[C3]" DTS:CreationName="" DTS:DTSID="{C0000001-0006-0000-0000-000000000003}" DTS:From="Package\SEQ_03_Chargement_ODS" DTS:LogicalAnd="True" DTS:ObjectName="C3" DTS:To="Package\SEQ_04_Chargement_Dimensions" />
+    <DTS:PrecedenceConstraint DTS:refId="Package\SEQ_04_Chargement_Dimensions.PrecedenceConstraints[C4]" DTS:CreationName="" DTS:DTSID="{C0000001-0006-0000-0000-000000000004}" DTS:From="Package\SEQ_04_Chargement_Dimensions" DTS:LogicalAnd="True" DTS:ObjectName="C4" DTS:To="Package\SEQ_05_Chargement_Faits" />
+  </DTS:PrecedenceConstraints>
+  <DTS:EventHandlers>
+    <DTS:EventHandler DTS:refId="Package.EventHandlers[OnError]" DTS:CreationName="OnError" DTS:DTSID="{C0000001-0007-0000-0000-000000000001}" DTS:EventID="0" DTS:EventName="OnError" DTS:LocaleID="-1">
+      <DTS:Executables>
+        <DTS:Executable DTS:refId="Package\EventHandlers[OnError]\SQL_Log_Erreur_Hors_Tx" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:DTSID="{C0000001-0007-0000-0000-000000000002}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="SQL_Log_Erreur_Hors_Tx" DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2022; © 2022 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1">
+          <DTS:ObjectData>
+            <SQLTask:SqlTaskData xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" SQLTask:Connection="{C0000001-0003-0000-0000-000000000002}" SQLTask:SqlStatementSource="EXEC dbo.usp_Journaliser_ETL_SSIS @lot_etl_id = ?, @etape = 'SSIS_ERREUR', @operation = N'Erreur execution SSIS 00_Master_ETL', @source_ou_cible = N'00_Master_ETL', @nb_lus = 0, @nb_charges = 0, @statut = 'ERREUR', @message_erreur = ?;">
+              <SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="User::LotEtlIdEff" SQLTask:ParameterDirection="Input" SQLTask:DataType="129" SQLTask:ParameterSize="40" />
+              <SQLTask:ParameterBinding SQLTask:ParameterName="1" SQLTask:DtsVariableName="System::ErrorDescription" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="1000" />
+            </SQLTask:SqlTaskData>
+          </DTS:ObjectData>
+        </DTS:Executable>
+      </DTS:Executables>
+    </DTS:EventHandler>
+  </DTS:EventHandlers>
+</DTS:Executable>
