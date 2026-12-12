@@ -1,0 +1,16 @@
+# Sauvegardes et fichiers bases SQL Server
+*.bak
+*.mdf
+*.ldf
+
+# Journaux d'exécution
+logs/
+
+# Environnement Python
+__pycache__/
+*.pyc
+.venv/
+
+# Secrets et configurations locales sensibles
+00_config/connexion.json
+.env
