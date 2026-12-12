@@ -1,0 +1,62 @@
+{
+  "seed": 202602,
+  "periode": {
+    "debut": "2026-01-01",
+    "fin_inclusive": "2026-06-30"
+  },
+  "connexion_sql_server": {
+    "driver": "ODBC Driver 18 for SQL Server",
+    "server": "localhost",
+    "database": "Gr02_Ventes_OLTP",
+    "trusted_connection": "yes",
+    "trust_server_certificate": "yes"
+  },
+  "volumetrie": {
+    "nb_clients": 4000,
+    "tickets_moyen_par_jour_base": 405,
+    "panier_min_lignes": 1,
+    "panier_max_lignes": 7,
+    "part_tickets_anonymes": 0.35,
+    "remise_caisse_hors_promo_proba": 0.08,
+    "remise_caisse_hors_promo_pcts": [5, 10]
+  },
+  "saisonnalite": {
+    "note_calendrier": "Dates Ramadan et Aid 2026 approximees a +/- 1 jour (source: timeanddate.com, sous reserve d'observation lunaire en Algerie).",
+    "weekend_jours_iso": [5, 6],
+    "weekend_multiplicateur_trafic": 1.30,
+    "fin_debut_mois_jours": [1, 2, 3, 4, 5, 28, 29, 30, 31],
+    "fin_debut_mois_multiplicateur_trafic": 1.15,
+    "ramadan": {
+      "debut": "2026-02-19",
+      "fin": "2026-03-19",
+      "multiplicateur_trafic_global": 1.20,
+      "multiplicateurs_categories_cumules": {
+        "CAT-01": 1.35,
+        "CAT-02": 1.35,
+        "CAT-03": 1.35,
+        "CAT-04": 1.00,
+        "CAT-05": 1.00,
+        "CAT-06": 0.85
+      }
+    },
+    "evenements": [
+      {"nom": "Veille Aid el-Fitr (env. +/-1j)", "dates": ["2026-03-19"], "multiplicateur": 1.45},
+      {"nom": "Aid el-Fitr (env. +/-1j)", "dates": ["2026-03-20", "2026-03-21"], "multiplicateur": 0.60},
+      {"nom": "Pre-Aid el-Adha (env. +/-1j)", "dates": ["2026-05-25", "2026-05-26"], "multiplicateur": 1.35},
+      {"nom": "Aid el-Adha (env. +/-1j)", "dates": ["2026-05-27", "2026-05-28"], "multiplicateur": 0.60}
+    ]
+  },
+  "hypothese_promo": {
+    "description": "Effet simule uniquement a partir des lignes strictement valides du CSV. Fonction de Remise_Pct.",
+    "base_boost_pour_15pct": 0.40,
+    "remise_reference_pct": 15.0,
+    "bruit_sigma": 0.15,
+    "fenetre_decroissance": {
+      "0": 1.0,
+      "1": 0.5,
+      "2": 0.2
+    },
+    "prix_remise_uniquement_jour_j": true,
+    "proba_plus_1_unite_jour_j": 0.25
+  }
+}
