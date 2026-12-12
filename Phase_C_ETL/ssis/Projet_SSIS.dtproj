@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <DeploymentModel>Project</DeploymentModel>
+  <ProductVersion>16.0.5035.3</ProductVersion>
+  <SchemaVersion>9.0.1.0</SchemaVersion>
+  <State>
+    <Database xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" UseEncryption="false">
+      <Name>Projet_SSIS</Name>
+      <FullPath>Projet_SSIS.database</FullPath>
+      <Version>1</Version>
+      <Description />
+      <ProtectionLevel>DontSaveSensitive</ProtectionLevel>
+      <DataSources />
+      <DataSourceViews />
+      <DeploymentModelSpecificContent>
+        <Manifest>
+          <SSIS:Project xmlns:SSIS="www.microsoft.com/SqlServer/SSIS">
+            <SSIS:Properties>
+              <SSIS:Property SSIS:Name="ID">{A1B2C3D4-E5F6-4789-ABCD-111111111111}</SSIS:Property>
+              <SSIS:Property SSIS:Name="Name">Projet_SSIS</SSIS:Property>
+              <SSIS:Property SSIS:Name="VersionMajor">1</SSIS:Property>
+              <SSIS:Property SSIS:Name="VersionMinor">0</SSIS:Property>
+              <SSIS:Property SSIS:Name="VersionBuild">0</SSIS:Property>
+              <SSIS:Property SSIS:Name="ProtectionLevel">DontSaveSensitive</SSIS:Property>
+            </SSIS:Properties>
+            <SSIS:Packages>
+              <SSIS:Package SSIS:Name="00_Master_ETL.dtsx" SSIS:EntryPoint="1" />
+            </SSIS:Packages>
+          </SSIS:Project>
+        </Manifest>
+      </DeploymentModelSpecificContent>
+    </Database>
+  </State>
+  <Configurations>
+    <Configuration>
+      <Name>Development</Name>
+      <Options>
+        <OutputPath>bin\Development</OutputPath>
+        <ConnectionMappings />
+        <ConnectionProviderMappings />
+        <ConnectionSecurityMappings />
+        <DatabaseStorageLocations />
+        <TargetServerVersion>SQLServer2022</TargetServerVersion>
+        <ParameterConfigurationValues />
+      </Options>
+    </Configuration>
+  </Configurations>
+</Project>
