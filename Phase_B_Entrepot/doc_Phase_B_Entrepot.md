@@ -6,7 +6,7 @@ Concevoir et implémenter le modèle multidimensionnel de l'entrepôt de donnée
 ## Travail réalisé
 - Définition d'un schéma en constellation à 2 tables de faits (`Fait_Ventes` au grain ligne de ticket et `Fait_Applications_Promo` au grain application promotionnelle) et 6 dimensions.
 - Identification de 3 dimensions conformes partagées (`Dim_Date`, `Dim_Produit`, `Dim_Magasin`) et définition des règles de traitement des 14 anomalies du CSV avant l'ETL.
-- Création de la base `Gr02_Ventes_DWH`, des tables, des contraintes d'intégrité, des index, des membres techniques `-1` (dont `CLI-INC`) et peuplement du calendrier S1 2026 depuis `00_config/simulation_config.json`.
+- Création de la base `Gr02_Ventes_DWH`, des tables, des contraintes d'intégrité, des index, des membres techniques `-1` (dont `CLI-INC`) et peuplement autonome du calendrier S1 2026 (cohérent avec `00_config/simulation_config.json`).
 - Harmonisation en ASCII strict sans accent des libellés du DWH et exécution d'une batterie de tests automatisés.
 
 ## Résultats clés
