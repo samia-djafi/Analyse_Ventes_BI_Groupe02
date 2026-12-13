@@ -1,15 +1,18 @@
-/* 
+/*
    Script    : 05_creation_dwh.sql
-   Objectif  : Création de Gr02_Ventes_DWH 
+   Objectif  : Creation de la base Gr02_Ventes_DWH (entrepot : 6 dimensions, 2 tables de faits)
 */
 
 SET NOCOUNT ON;
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
 SET XACT_ABORT ON;
+SET DATEFORMAT ymd;
 
 -- 1. Création de la base Gr02_Ventes_DWH si absente
 IF DB_ID(N'Gr02_Ventes_DWH') IS NULL
 BEGIN
-    CREATE DATABASE Gr02_Ventes_DWH;
+    CREATE DATABASE Gr02_Ventes_DWH COLLATE French_CI_AS;
     PRINT N'[INFO] Base Gr02_Ventes_DWH créée.';
 END
 ELSE
@@ -31,7 +34,8 @@ IF (
 )
 AND @autoriser_reinit = 0
 BEGIN
-    THROW 50001, N'[GARDE-FOU] Une table de faits contient déjà des lignes. Passez @autoriser_reinit = 1 pour autoriser DROP/CREATE.', 1;
+    RAISERROR(N'[GARDE-FOU] Une table de faits contient déjà des lignes. Passez @autoriser_reinit = 1 pour autoriser DROP/CREATE.', 16, 1);
+    RETURN;
 END;
 
 DROP TABLE IF EXISTS dbo.Fait_Applications_Promo;
@@ -314,49 +318,35 @@ VALUES (-1, N'TYPE-INC', N'Type de promotion inconnu');
 SET IDENTITY_INSERT dbo.Dim_Type_Promotion OFF;
 GO
 
+-- 7. Peuplement de Dim_Date (181 jours) : paramètres intégrés au script (aucun fichier externe)
+--    Valeurs identiques à la configuration de la simulation. Les dates du Ramadan et des Aïd
+--    sont approximées à +/- 1 jour (source : timeanddate.com, sous réserve d'observation lunaire
+--    en Algérie) et marquées "à titre indicatif". À garder cohérentes avec la simulation.
 
--- 7. Peuplement de Dim_Date (181 jours) depuis simulation_config.json
+DECLARE @date_debut    DATE = '2026-01-01';
+DECLARE @date_fin      DATE = '2026-06-30';
+DECLARE @ramadan_debut DATE = '2026-02-19';
+DECLARE @ramadan_fin   DATE = '2026-03-19';
 
-DECLARE @chemin_config NVARCHAR(400) = N'C:\chemin\vers\projet\00_config\simulation_config.json';
-DECLARE @json NVARCHAR(MAX);
-DECLARE @sql_openrowset NVARCHAR(MAX) = N'
-    SELECT @json_out = BulkColumn
-    FROM OPENROWSET(BULK ''' + REPLACE(@chemin_config, N'''', N'''''') + N''', SINGLE_CLOB) AS j;';
-
-EXEC sp_executesql
-    @stmt = @sql_openrowset,
-    @params = N'@json_out NVARCHAR(MAX) OUTPUT',
-    @json_out = @json OUTPUT;
-
-DECLARE @date_debut DATE = CAST(JSON_VALUE(@json, '$.periode.debut') AS DATE);
-DECLARE @date_fin   DATE = CAST(JSON_VALUE(@json, '$.periode.fin_inclusive') AS DATE);
-DECLARE @ramadan_debut DATE = CAST(JSON_VALUE(@json, '$.saisonnalite.ramadan.debut') AS DATE);
-DECLARE @ramadan_fin   DATE = CAST(JSON_VALUE(@json, '$.saisonnalite.ramadan.fin') AS DATE);
-
+-- Week-end : vendredi (5) et samedi (6), jours ISO
 DECLARE @weekend_jours TABLE (jour_iso TINYINT PRIMARY KEY);
-INSERT INTO @weekend_jours (jour_iso)
-SELECT CAST([value] AS TINYINT)
-FROM OPENJSON(@json, '$.saisonnalite.weekend_jours_iso');
+INSERT INTO @weekend_jours (jour_iso) VALUES (5), (6);
 
+-- Fin et début de mois : jours du mois concernés
 DECLARE @fin_debut_jours TABLE (jour_mois TINYINT PRIMARY KEY);
 INSERT INTO @fin_debut_jours (jour_mois)
-SELECT CAST([value] AS TINYINT)
-FROM OPENJSON(@json, '$.saisonnalite.fin_debut_mois_jours');
+VALUES (1), (2), (3), (4), (5), (28), (29), (30), (31);
 
+-- Evénements ponctuels (libellés ASCII, à titre indicatif)
 DECLARE @evenements TABLE (dt DATE PRIMARY KEY, libelle NVARCHAR(60));
-INSERT INTO @evenements (dt, libelle)
-SELECT CAST(d.[value] AS DATE),
-       CASE
-           WHEN CHARINDEX(N'(', ev.nom) > 0
-               THEN LEFT(ev.nom, CHARINDEX(N'(', ev.nom) - 1) + N'(a titre indicatif)'
-           ELSE ev.nom + N' (a titre indicatif)'
-       END
-FROM OPENJSON(@json, '$.saisonnalite.evenements')
-WITH (
-    nom   NVARCHAR(60)  '$.nom',
-    dates NVARCHAR(MAX) '$.dates' AS JSON
-) AS ev
-CROSS APPLY OPENJSON(ev.dates) AS d;
+INSERT INTO @evenements (dt, libelle) VALUES
+    ('2026-03-19', N'Veille Aid el-Fitr (a titre indicatif)'),
+    ('2026-03-20', N'Aid el-Fitr (a titre indicatif)'),
+    ('2026-03-21', N'Aid el-Fitr (a titre indicatif)'),
+    ('2026-05-25', N'Pre-Aid el-Adha (a titre indicatif)'),
+    ('2026-05-26', N'Pre-Aid el-Adha (a titre indicatif)'),
+    ('2026-05-27', N'Aid el-Adha (a titre indicatif)'),
+    ('2026-05-28', N'Aid el-Adha (a titre indicatif)');
 
 ;WITH DatesCTE AS (
     SELECT @date_debut AS dt
