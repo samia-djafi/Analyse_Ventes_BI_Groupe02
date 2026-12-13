@@ -9,7 +9,10 @@ USE Gr02_Ventes_DWH;
 GO
 
 SET NOCOUNT ON;
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
 SET XACT_ABORT OFF;
+SET DATEFORMAT ymd;
 
 BEGIN TRAN;
 
@@ -504,5 +507,5 @@ END CATCH;
 ROLLBACK TRAN;
 PRINT CONCAT(N'[BILAN TESTS DWH] OK = ', @nb_ok, N' | KO = ', @nb_ko);
 IF @nb_ko > 0
-    THROW 50002, N'Au moins un test DWH a echoue.', 1;
+    RAISERROR(N'Au moins un test DWH a echoue.', 16, 1);
 GO
