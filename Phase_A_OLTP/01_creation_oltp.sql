@@ -4,11 +4,14 @@
 */
 
 SET NOCOUNT ON;
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+SET DATEFORMAT ymd;
 
 -- 1. Création de la base Gr02_Ventes_OLTP si elle n'existe pas
 IF DB_ID(N'Gr02_Ventes_OLTP') IS NULL
 BEGIN
-    CREATE DATABASE Gr02_Ventes_OLTP;
+    CREATE DATABASE Gr02_Ventes_OLTP COLLATE French_CI_AS;
     PRINT N'[INFO] Base Gr02_Ventes_OLTP créée.';
 END
 ELSE
