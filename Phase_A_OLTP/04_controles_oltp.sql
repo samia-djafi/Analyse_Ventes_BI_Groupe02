@@ -7,6 +7,7 @@ USE Gr02_Ventes_OLTP;
 GO
 
 SET NOCOUNT ON;
+SET DATEFORMAT ymd;
 
 -- 1. Volumetrie des 7 tables
 SELECT 'Zone' AS table_oltp, COUNT(*) AS nb_lignes FROM dbo.Zone
