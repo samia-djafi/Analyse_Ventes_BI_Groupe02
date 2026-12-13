@@ -1,7 +1,0 @@
-{
-  "driver": "ODBC Driver 18 for SQL Server",
-  "server": "localhost",
-  "database": "Gr02_Ventes_OLTP",
-  "trusted_connection": "yes",
-  "trust_server_certificate": "yes"
-}
