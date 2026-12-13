@@ -45,7 +45,11 @@ def get_connection(cfg_db: dict) -> pyodbc.Connection:
         f"Trusted_Connection={cfg_db['trusted_connection']};"
         f"TrustServerCertificate={cfg_db['trust_server_certificate']};"
     )
-    return pyodbc.connect(conn_str, autocommit=False)
+    conn = pyodbc.connect(conn_str, autocommit=False)
+    cur = conn.cursor()
+    cur.execute("SET DATEFORMAT ymd;")
+    cur.close()
+    return conn
 
 
 def load_strict_valid_csv_promos(csv_path: Path, logger: logging.Logger) -> pd.DataFrame:
