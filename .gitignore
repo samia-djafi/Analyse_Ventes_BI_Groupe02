@@ -2,7 +2,7 @@
 *.bak
 *.mdf
 *.ldf
-
+*.vs
 # Journaux d'exécution
 logs/
 
