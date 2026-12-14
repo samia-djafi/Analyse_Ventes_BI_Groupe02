@@ -7,6 +7,7 @@ param(
     [string]$Mode = "Sql",
     [switch]$DeploySchema,
     [switch]$RunTests,
+    [switch]$Incremental,
     [string]$SuffixeTest = ""
 )
 
@@ -94,7 +95,8 @@ if ($DeploySchema) {
         "08_procedures_extraction.sql",
         "09_procedures_qualite.sql",
         "10_procedures_dimensions.sql",
-        "11_procedures_faits.sql"
+        "11_procedures_faits.sql",
+        "14_chargement_incremental.sql"
     )
     foreach ($s in $scripts) {
         $p = Join-Path $ScriptDir $s
@@ -119,7 +121,11 @@ if ($LASTEXITCODE -ne 0) { throw "Echec mise a jour etl_config" }
 
 # Helper lecture CSV cote client (SqlBulkCopy, aucune dependance aux droits NTFS de SQL Server)
 function Invoke-ClientCsvBulkCopy {
-    param([int]$RunId)
+    param(
+        [int]$RunId,
+        [string]$TargetCsvPath = $CsvPath,
+        [string]$TargetCsvLabel = $EtlConfig.CheminCSV
+    )
     Add-Type -AssemblyName System.Data
     Add-Type -AssemblyName Microsoft.VisualBasic
 
@@ -142,7 +148,7 @@ function Invoke-ClientCsvBulkCopy {
 
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
     $nowUtc = [DateTime]::UtcNow
-    $parser = New-Object Microsoft.VisualBasic.FileIO.TextFieldParser($CsvPath, [System.Text.Encoding]::UTF8)
+    $parser = New-Object Microsoft.VisualBasic.FileIO.TextFieldParser($TargetCsvPath, [System.Text.Encoding]::UTF8)
     $parser.TextFieldType = [Microsoft.VisualBasic.FileIO.FieldType]::Delimited
     $parser.SetDelimiters(";")
     $parser.HasFieldsEnclosedInQuotes = $true
@@ -157,7 +163,7 @@ function Invoke-ClientCsvBulkCopy {
             throw "Ligne CSV $lineNum invalide : $($fields.Length) colonnes au lieu de 8."
         }
         $row = $dt.NewRow()
-        $row["fichier_source"]   = $EtlConfig.CheminCSV
+        $row["fichier_source"]   = $TargetCsvLabel
         $row["date_chargement"]  = $nowUtc
         $row["num_ligne"]        = $lineNum
         $row["run_id"]           = $RunId
@@ -204,17 +210,59 @@ if ($Mode -eq "Ssis") {
     if (-not $dtexec) {
         throw "dtexec introuvable. Utilisez Visual Studio (F5 sur Pkg_01 puis Pkg_02) ou relancez avec '-Mode Sql'."
     }
-    $ssisDir = Join-Path $ScriptDir "Projet_SSIS_Gr02"
-    $p1 = Join-Path $ssisDir "Pkg_01_Sources_Staging.dtsx"
-    $p2 = Join-Path $ssisDir "Pkg_02_Staging_DWH.dtsx"
-    Write-Host "[SSIS] Tentative d'execution via dtexec..."
-    dtexec /F $p1 /SET "\Package.Variables[`$Project::ServeurSQL];$Serveur" /SET "\Package.Variables[`$Project::BaseOLTP];$BaseOLTP" /SET "\Package.Variables[`$Project::BaseStaging];$BaseStaging" /SET "\Package.Variables[`$Project::CheminCSV];$CsvPath"
-    if ($LASTEXITCODE -ne 0) {
-        throw "Echec dtexec sur Pkg_01 (code $LASTEXITCODE). Si l'erreur est 0xC000F427 (runtime SSIS autonome absent pour Data Flows), executez Pkg_01 et Pkg_02 par F5 dans Visual Studio ou utilisez '-Mode Sql'."
+    $ssisDir = Join-Path $ScriptDir "Gr02_Projet_SSIS"
+    if ($Incremental) {
+        $deltaRel = "00_sources\campagnes_promo_delta.csv"
+        $deltaAbs = Join-Path $ProjectRoot $deltaRel
+        if (-not (Test-Path $deltaAbs)) { throw "Fichier CSV Delta introuvable : $deltaAbs" }
+        $p3 = Join-Path $ssisDir "Pkg_03_Incremental_DWH.dtsx"
+        Write-Host "[SSIS] Execution incrementale (Pkg_03_Incremental_DWH) via dtexec..."
+        dtexec /F $p3 /SET "\Package.Variables[`$Package::ServeurSQL];$Serveur" /SET "\Package.Variables[`$Package::BaseStaging];$BaseStaging" /SET "\Package.Variables[`$Package::CheminCSVDelta];$deltaAbs"
+        if ($LASTEXITCODE -ne 0) {
+            throw "Echec dtexec sur Pkg_03 (code $LASTEXITCODE)."
+        }
+    } else {
+        $p1 = Join-Path $ssisDir "Pkg_01_Sources_Staging.dtsx"
+        $p2 = Join-Path $ssisDir "Pkg_02_Staging_DWH.dtsx"
+        Write-Host "[SSIS] Tentative d'execution via dtexec..."
+        dtexec /F $p1 /SET "\Package.Variables[`$Project::ServeurSQL];$Serveur" /SET "\Package.Variables[`$Project::BaseOLTP];$BaseOLTP" /SET "\Package.Variables[`$Project::BaseStaging];$BaseStaging" /SET "\Package.Variables[`$Project::CheminCSV];$CsvPath"
+        if ($LASTEXITCODE -ne 0) {
+            throw "Echec dtexec sur Pkg_01 (code $LASTEXITCODE). Si l'erreur est 0xC000F427 (runtime SSIS autonome absent pour Data Flows), executez Pkg_01 et Pkg_02 par F5 dans Visual Studio ou utilisez '-Mode Sql'."
+        }
+        dtexec /F $p2 /SET "\Package.Variables[`$Project::ServeurSQL];$Serveur" /SET "\Package.Variables[`$Project::BaseStaging];$BaseStaging" /SET "\Package.Variables[`$Project::BaseDWH];$BaseDWH" /SET "\Package.Variables[`$Project::AutoriserReinitDWH];$Reinit"
+        if ($LASTEXITCODE -ne 0) {
+            throw "Echec dtexec sur Pkg_02 (code $LASTEXITCODE)."
+        }
     }
-    dtexec /F $p2 /SET "\Package.Variables[`$Project::ServeurSQL];$Serveur" /SET "\Package.Variables[`$Project::BaseStaging];$BaseStaging" /SET "\Package.Variables[`$Project::BaseDWH];$BaseDWH" /SET "\Package.Variables[`$Project::AutoriserReinitDWH];$Reinit"
-    if ($LASTEXITCODE -ne 0) {
-        throw "Echec dtexec sur Pkg_02 (code $LASTEXITCODE)."
+} elseif ($Incremental) {
+    $deltaRel = "00_sources\campagnes_promo_delta.csv"
+    $deltaAbs = Join-Path $ProjectRoot $deltaRel
+    if (-not (Test-Path $deltaAbs)) { throw "Fichier CSV Delta introuvable : $deltaAbs" }
+    Write-Host "[ETL-INC] Demarrage du chargement incremental CSV Delta ($deltaRel)..."
+    $ridOut = sqlcmd -S $Serveur -E -C -h -1 -W -Q "SET NOCOUNT ON; USE [$BaseStaging]; DECLARE @rid INT; EXEC dbo.usp_Start_Run @parametres = N'mode=Sql_Incremental; csv_delta=$deltaRel; base_dwh=$BaseDWH', @run_id = @rid OUTPUT; SELECT @rid;"
+    if ($LASTEXITCODE -ne 0) { throw "Echec usp_Start_Run" }
+    $rid = [int]($ridOut | Where-Object { $_ -match '^\d+$' } | Select-Object -First 1)
+    Write-Host "[ETL-INC] RunId = $rid"
+
+    try {
+        sqlcmd -S $Serveur -E -C -f 65001 -b -Q "USE [$BaseStaging]; EXEC dbo.usp_Vider_Brut_CSV_Delta;"
+        if ($LASTEXITCODE -ne 0) { throw "Echec usp_Vider_Brut_CSV_Delta" }
+
+        Invoke-ClientCsvBulkCopy -RunId $rid -TargetCsvPath $deltaAbs -TargetCsvLabel $deltaRel
+
+        $sqlInc = @"
+USE [$BaseStaging];
+EXEC dbo.usp_Qualite_CSV_Vers_Propre @run_id = $rid;
+EXEC dbo.usp_Charger_Fait_Promos_Incremental @run_id = $rid;
+EXEC dbo.usp_End_Run @run_id = $rid, @statut = 'SUCCES';
+"@
+        sqlcmd -S $Serveur -E -C -f 65001 -b -Q $sqlInc
+        if ($LASTEXITCODE -ne 0) { throw "Echec chargement incremental CSV Delta" }
+        Write-Host "[ETL-INC] Chargement incremental termine avec succes (RunId=$rid)."
+    } catch {
+        $errEsc = $_.Exception.Message.Replace("'", "''")
+        sqlcmd -S $Serveur -E -C -f 65001 -Q "USE [$BaseStaging]; EXEC dbo.usp_End_Run @run_id = $rid, @statut = 'ECHEC', @message_erreur = N'$errEsc';" | Out-Null
+        throw
     }
 } else {
     Write-Host "[ETL] Demarrage du run en mode Sql (lecture CSV cote client + procedures T-SQL)..."
