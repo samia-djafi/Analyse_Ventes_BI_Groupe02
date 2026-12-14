@@ -1,0 +1,2638 @@
+﻿<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+  DTS:refId="Package"
+  DTS:CreationDate="12/14/2026 11:20:00 AM"
+  DTS:CreationName="Microsoft.Package"
+  DTS:CreatorComputerName="WORKSTATION"
+  DTS:CreatorName="BI_PhaseC"
+  DTS:DTSID="{0DFDA667-820D-4438-B8FD-7A1F4F722D1C}"
+  DTS:ExecutableType="Microsoft.Package"
+  DTS:LastModifiedProductVersion="17.0.1016.0"
+  DTS:LocaleID="1036"
+  DTS:ObjectName="Pkg_02_Staging_DWH"
+  DTS:PackageType="5"
+  DTS:VersionBuild="3"
+  DTS:VersionGUID="{8F9CECA0-8589-44DA-8333-A65C56C01DF4}">
+  <DTS:Property
+    DTS:Name="PackageFormatVersion">8</DTS:Property>
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[CM_DWH]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{B7B0145D-FB2E-4709-A671-1522097DD345}"
+      DTS:ObjectName="CM_DWH">
+      <DTS:PropertyExpression
+        DTS:Name="ConnectionString">"Data Source=" + @[$Package::ServeurSQL] + ";Initial Catalog=" + @[$Package::BaseDWH] + ";Provider=MSOLEDBSQL19.1;Integrated Security=SSPI;Trust Server Certificate=True;"</DTS:PropertyExpression>
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectRetryCount="1"
+          DTS:ConnectRetryInterval="5"
+          DTS:ConnectionString="Data Source=localhost;Initial Catalog=Gr02_Ventes_DWH;Provider=MSOLEDBSQL19.1;Integrated Security=SSPI;Trust Server Certificate=True;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[CM_Staging]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{F78BC3C4-ECD1-4E4D-A61C-5EBBE472AFAD}"
+      DTS:ObjectName="CM_Staging">
+      <DTS:PropertyExpression
+        DTS:Name="ConnectionString">"Data Source=" + @[$Package::ServeurSQL] + ";Initial Catalog=" + @[$Package::BaseStaging] + ";Provider=MSOLEDBSQL19.1;Integrated Security=SSPI;Trust Server Certificate=True;"</DTS:PropertyExpression>
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectRetryCount="1"
+          DTS:ConnectRetryInterval="5"
+          DTS:ConnectionString="Data Source=localhost;Initial Catalog=Gr02_Ventes_Staging;Provider=MSOLEDBSQL19.1;Integrated Security=SSPI;Trust Server Certificate=True;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+  <DTS:PackageParameters>
+    <DTS:PackageParameter
+      DTS:CreationName=""
+      DTS:DataType="3"
+      DTS:DTSID="{40CE5918-0D5C-4E3D-A4F5-8735CE4E3867}"
+      DTS:ObjectName="AutoriserReinit">
+      <DTS:Property
+        DTS:DataType="3"
+        DTS:Name="ParameterValue">1</DTS:Property>
+    </DTS:PackageParameter>
+    <DTS:PackageParameter
+      DTS:CreationName=""
+      DTS:DataType="8"
+      DTS:DTSID="{E60AC3EE-C7BC-4228-B133-724977C38ACD}"
+      DTS:ObjectName="BaseDWH">
+      <DTS:Property
+        DTS:DataType="8"
+        DTS:Name="ParameterValue">Gr02_Ventes_DWH</DTS:Property>
+    </DTS:PackageParameter>
+    <DTS:PackageParameter
+      DTS:CreationName=""
+      DTS:DataType="8"
+      DTS:DTSID="{4A31A9CC-E00F-4AD4-818F-135FD52E65AB}"
+      DTS:ObjectName="BaseStaging">
+      <DTS:Property
+        DTS:DataType="8"
+        DTS:Name="ParameterValue">Gr02_Ventes_Staging</DTS:Property>
+    </DTS:PackageParameter>
+    <DTS:PackageParameter
+      DTS:CreationName=""
+      DTS:DataType="8"
+      DTS:DTSID="{CB0A512B-755B-448A-8274-1394D3084D14}"
+      DTS:ObjectName="ServeurSQL">
+      <DTS:Property
+        DTS:DataType="8"
+        DTS:Name="ParameterValue">localhost</DTS:Property>
+    </DTS:PackageParameter>
+  </DTS:PackageParameters>
+  <DTS:Variables>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{0D5F4BA0-B591-46E3-B84B-A19C78D982AB}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="NbDim_Campagne">
+      <DTS:VariableValue
+        DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{B1517D22-1636-422E-B011-91244A67FE46}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="NbDim_Client">
+      <DTS:VariableValue
+        DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{BE0E7DF4-347A-4AF3-A018-E538308EFCAA}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="NbDim_Magasin">
+      <DTS:VariableValue
+        DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{0D82CE05-DB08-4A7E-8104-8D2C8719B777}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="NbDim_Produit">
+      <DTS:VariableValue
+        DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{D508C2D9-CB95-406D-81DC-C5F97B4DCA3F}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="NbDim_Type_Promotion">
+      <DTS:VariableValue
+        DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{FBB045E5-B2B2-4DDD-B05E-F962ECEAEEA7}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="RunId">
+      <DTS:VariableValue
+        DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+  </DTS:Variables>
+  <DTS:Executables>
+    <DTS:Executable
+      DTS:refId="Package\DFT - Charger Dim_Campagne"
+      DTS:CreationName="Microsoft.Pipeline"
+      DTS:DTSID="{F972CE18-C49B-406D-9367-03E5E5236882}"
+      DTS:ExecutableType="Microsoft.Pipeline"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="DFT - Charger Dim_Campagne">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <pipeline
+          version="1">
+          <components>
+            <component
+              refId="Package\DFT - Charger Dim_Campagne\CNT - Dim_Campagne"
+              componentClassID="Microsoft.RowCount"
+              name="CNT - Dim_Campagne">
+              <properties>
+                <property
+                  dataType="System.String"
+                  name="VariableName">User::NbDim_Campagne</property>
+              </properties>
+              <inputs>
+                <input
+                  refId="Package\DFT - Charger Dim_Campagne\CNT - Dim_Campagne.Inputs[Row Count Input 1]"
+                  hasSideEffects="true"
+                  name="Row Count Input 1">
+                  <externalMetadataColumns />
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\DFT - Charger Dim_Campagne\CNT - Dim_Campagne.Outputs[Row Count Output 1]"
+                  name="Row Count Output 1"
+                  synchronousInputId="Package\DFT - Charger Dim_Campagne\CNT - Dim_Campagne.Inputs[Row Count Input 1]">
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\DFT - Charger Dim_Campagne\DST - Dim_Campagne"
+              componentClassID="Microsoft.OLEDBDestination"
+              name="DST - Dim_Campagne"
+              usesDispositions="true"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.Int32"
+                  name="CommandTimeout">0</property>
+                <property
+                  dataType="System.String"
+                  name="OpenRowset">[dbo].[Dim_Campagne]</property>
+                <property
+                  dataType="System.String"
+                  name="OpenRowsetVariable"></property>
+                <property
+                  dataType="System.String"
+                  name="SqlCommand"></property>
+                <property
+                  dataType="System.Int32"
+                  name="DefaultCodePage">1252</property>
+                <property
+                  dataType="System.Boolean"
+                  name="AlwaysUseDefaultCodePage">false</property>
+                <property
+                  dataType="System.Int32"
+                  name="AccessMode"
+                  typeConverter="AccessMode">3</property>
+                <property
+                  dataType="System.Boolean"
+                  name="FastLoadKeepIdentity">false</property>
+                <property
+                  dataType="System.Boolean"
+                  name="FastLoadKeepNulls">true</property>
+                <property
+                  dataType="System.String"
+                  name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+                <property
+                  dataType="System.Int32"
+                  name="FastLoadMaxInsertCommitSize">2147483647</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="Package\DFT - Charger Dim_Campagne\DST - Dim_Campagne.Connections[OleDbConnection]"
+                  connectionManagerID="Package.ConnectionManagers[CM_DWH]"
+                  connectionManagerRefId="Package.ConnectionManagers[CM_DWH]"
+                  name="OleDbConnection" />
+              </connections>
+              <inputs>
+                <input
+                  refId="Package\DFT - Charger Dim_Campagne\DST - Dim_Campagne.Inputs[OLE DB Destination Input]"
+                  errorOrTruncationOperation="Insert"
+                  errorRowDisposition="FailComponent"
+                  hasSideEffects="true"
+                  name="OLE DB Destination Input">
+                  <inputColumns>
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Campagne\DST - Dim_Campagne.Inputs[OLE DB Destination Input].Columns[code_campagne]"
+                      cachedDataType="str"
+                      cachedLength="20"
+                      cachedName="code_campagne"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Campagne\DST - Dim_Campagne.Inputs[OLE DB Destination Input].ExternalColumns[code_campagne]"
+                      lineageId="Package\DFT - Charger Dim_Campagne\SRC - Dim_Campagne.Outputs[OLE DB Source Output].Columns[code_campagne]" />
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Campagne\DST - Dim_Campagne.Inputs[OLE DB Destination Input].Columns[libelle_campagne]"
+                      cachedDataType="wstr"
+                      cachedLength="80"
+                      cachedName="libelle_campagne"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Campagne\DST - Dim_Campagne.Inputs[OLE DB Destination Input].ExternalColumns[libelle_campagne]"
+                      lineageId="Package\DFT - Charger Dim_Campagne\SRC - Dim_Campagne.Outputs[OLE DB Source Output].Columns[libelle_campagne]" />
+                  </inputColumns>
+                  <externalMetadataColumns
+                    isUsed="True">
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Campagne\DST - Dim_Campagne.Inputs[OLE DB Destination Input].ExternalColumns[sk_campagne]"
+                      dataType="i4"
+                      name="sk_campagne" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Campagne\DST - Dim_Campagne.Inputs[OLE DB Destination Input].ExternalColumns[code_campagne]"
+                      codePage="1252"
+                      dataType="str"
+                      length="20"
+                      name="code_campagne" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Campagne\DST - Dim_Campagne.Inputs[OLE DB Destination Input].ExternalColumns[libelle_campagne]"
+                      dataType="wstr"
+                      length="80"
+                      name="libelle_campagne" />
+                  </externalMetadataColumns>
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\DFT - Charger Dim_Campagne\DST - Dim_Campagne.Outputs[OLE DB Destination Error Output]"
+                  exclusionGroup="1"
+                  isErrorOut="true"
+                  name="OLE DB Destination Error Output"
+                  synchronousInputId="Package\DFT - Charger Dim_Campagne\DST - Dim_Campagne.Inputs[OLE DB Destination Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Campagne\DST - Dim_Campagne.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Campagne\DST - Dim_Campagne.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Campagne\DST - Dim_Campagne.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Campagne\DST - Dim_Campagne.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\DFT - Charger Dim_Campagne\SRC - Dim_Campagne"
+              componentClassID="Microsoft.OLEDBSource"
+              name="SRC - Dim_Campagne"
+              usesDispositions="true"
+              version="7">
+              <properties>
+                <property
+                  dataType="System.Int32"
+                  name="CommandTimeout">0</property>
+                <property
+                  dataType="System.String"
+                  name="OpenRowset"></property>
+                <property
+                  dataType="System.String"
+                  name="OpenRowsetVariable"></property>
+                <property
+                  dataType="System.String"
+                  name="SqlCommand">SELECT DISTINCT code_campagne, CAST(CONCAT(N'Campagne ', code_campagne) AS NVARCHAR(80)) AS libelle_campagne FROM dbo.propre_campagnes_promo ORDER BY code_campagne</property>
+                <property
+                  dataType="System.String"
+                  name="SqlCommandVariable"></property>
+                <property
+                  dataType="System.Int32"
+                  name="DefaultCodePage">1252</property>
+                <property
+                  dataType="System.Boolean"
+                  name="AlwaysUseDefaultCodePage">false</property>
+                <property
+                  dataType="System.Int32"
+                  name="AccessMode"
+                  typeConverter="AccessMode">2</property>
+                <property
+                  dataType="System.String"
+                  name="ParameterMapping"></property>
+              </properties>
+              <connections>
+                <connection
+                  refId="Package\DFT - Charger Dim_Campagne\SRC - Dim_Campagne.Connections[OleDbConnection]"
+                  connectionManagerID="Package.ConnectionManagers[CM_Staging]"
+                  connectionManagerRefId="Package.ConnectionManagers[CM_Staging]"
+                  name="OleDbConnection" />
+              </connections>
+              <outputs>
+                <output
+                  refId="Package\DFT - Charger Dim_Campagne\SRC - Dim_Campagne.Outputs[OLE DB Source Output]"
+                  name="OLE DB Source Output">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Campagne\SRC - Dim_Campagne.Outputs[OLE DB Source Output].Columns[code_campagne]"
+                      codePage="1252"
+                      dataType="str"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Campagne\SRC - Dim_Campagne.Outputs[OLE DB Source Output].ExternalColumns[code_campagne]"
+                      length="20"
+                      lineageId="Package\DFT - Charger Dim_Campagne\SRC - Dim_Campagne.Outputs[OLE DB Source Output].Columns[code_campagne]"
+                      name="code_campagne"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Campagne\SRC - Dim_Campagne.Outputs[OLE DB Source Output].Columns[libelle_campagne]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Campagne\SRC - Dim_Campagne.Outputs[OLE DB Source Output].ExternalColumns[libelle_campagne]"
+                      length="80"
+                      lineageId="Package\DFT - Charger Dim_Campagne\SRC - Dim_Campagne.Outputs[OLE DB Source Output].Columns[libelle_campagne]"
+                      name="libelle_campagne"
+                      truncationRowDisposition="FailComponent" />
+                  </outputColumns>
+                  <externalMetadataColumns
+                    isUsed="True">
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Campagne\SRC - Dim_Campagne.Outputs[OLE DB Source Output].ExternalColumns[code_campagne]"
+                      codePage="1252"
+                      dataType="str"
+                      length="20"
+                      name="code_campagne" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Campagne\SRC - Dim_Campagne.Outputs[OLE DB Source Output].ExternalColumns[libelle_campagne]"
+                      dataType="wstr"
+                      length="80"
+                      name="libelle_campagne" />
+                  </externalMetadataColumns>
+                </output>
+                <output
+                  refId="Package\DFT - Charger Dim_Campagne\SRC - Dim_Campagne.Outputs[OLE DB Source Error Output]"
+                  isErrorOut="true"
+                  name="OLE DB Source Error Output">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Campagne\SRC - Dim_Campagne.Outputs[OLE DB Source Error Output].Columns[code_campagne]"
+                      codePage="1252"
+                      dataType="str"
+                      length="20"
+                      lineageId="Package\DFT - Charger Dim_Campagne\SRC - Dim_Campagne.Outputs[OLE DB Source Error Output].Columns[code_campagne]"
+                      name="code_campagne" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Campagne\SRC - Dim_Campagne.Outputs[OLE DB Source Error Output].Columns[libelle_campagne]"
+                      dataType="wstr"
+                      length="80"
+                      lineageId="Package\DFT - Charger Dim_Campagne\SRC - Dim_Campagne.Outputs[OLE DB Source Error Output].Columns[libelle_campagne]"
+                      name="libelle_campagne" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Campagne\SRC - Dim_Campagne.Outputs[OLE DB Source Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Campagne\SRC - Dim_Campagne.Outputs[OLE DB Source Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Campagne\SRC - Dim_Campagne.Outputs[OLE DB Source Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Campagne\SRC - Dim_Campagne.Outputs[OLE DB Source Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+          </components>
+          <paths>
+            <path
+              refId="Package\DFT - Charger Dim_Campagne.Paths[CNT - Dim_Campagne_Out]"
+              endId="Package\DFT - Charger Dim_Campagne\DST - Dim_Campagne.Inputs[OLE DB Destination Input]"
+              name="CNT - Dim_Campagne_Out"
+              startId="Package\DFT - Charger Dim_Campagne\CNT - Dim_Campagne.Outputs[Row Count Output 1]" />
+            <path
+              refId="Package\DFT - Charger Dim_Campagne.Paths[SRC - Dim_Campagne_Out]"
+              endId="Package\DFT - Charger Dim_Campagne\CNT - Dim_Campagne.Inputs[Row Count Input 1]"
+              name="SRC - Dim_Campagne_Out"
+              startId="Package\DFT - Charger Dim_Campagne\SRC - Dim_Campagne.Outputs[OLE DB Source Output]" />
+          </paths>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\DFT - Charger Dim_Client"
+      DTS:CreationName="Microsoft.Pipeline"
+      DTS:DTSID="{C0FC4996-C7CB-481F-868E-43399C03E1E9}"
+      DTS:ExecutableType="Microsoft.Pipeline"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="DFT - Charger Dim_Client">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <pipeline
+          version="1">
+          <components>
+            <component
+              refId="Package\DFT - Charger Dim_Client\CNT - Dim_Client"
+              componentClassID="Microsoft.RowCount"
+              name="CNT - Dim_Client">
+              <properties>
+                <property
+                  dataType="System.String"
+                  name="VariableName">User::NbDim_Client</property>
+              </properties>
+              <inputs>
+                <input
+                  refId="Package\DFT - Charger Dim_Client\CNT - Dim_Client.Inputs[Row Count Input 1]"
+                  hasSideEffects="true"
+                  name="Row Count Input 1">
+                  <externalMetadataColumns />
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\DFT - Charger Dim_Client\CNT - Dim_Client.Outputs[Row Count Output 1]"
+                  name="Row Count Output 1"
+                  synchronousInputId="Package\DFT - Charger Dim_Client\CNT - Dim_Client.Inputs[Row Count Input 1]">
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\DFT - Charger Dim_Client\DST - Dim_Client"
+              componentClassID="Microsoft.OLEDBDestination"
+              name="DST - Dim_Client"
+              usesDispositions="true"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.Int32"
+                  name="CommandTimeout">0</property>
+                <property
+                  dataType="System.String"
+                  name="OpenRowset">[dbo].[Dim_Client]</property>
+                <property
+                  dataType="System.String"
+                  name="OpenRowsetVariable"></property>
+                <property
+                  dataType="System.String"
+                  name="SqlCommand"></property>
+                <property
+                  dataType="System.Int32"
+                  name="DefaultCodePage">1252</property>
+                <property
+                  dataType="System.Boolean"
+                  name="AlwaysUseDefaultCodePage">false</property>
+                <property
+                  dataType="System.Int32"
+                  name="AccessMode"
+                  typeConverter="AccessMode">3</property>
+                <property
+                  dataType="System.Boolean"
+                  name="FastLoadKeepIdentity">false</property>
+                <property
+                  dataType="System.Boolean"
+                  name="FastLoadKeepNulls">true</property>
+                <property
+                  dataType="System.String"
+                  name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+                <property
+                  dataType="System.Int32"
+                  name="FastLoadMaxInsertCommitSize">2147483647</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Connections[OleDbConnection]"
+                  connectionManagerID="Package.ConnectionManagers[CM_DWH]"
+                  connectionManagerRefId="Package.ConnectionManagers[CM_DWH]"
+                  name="OleDbConnection" />
+              </connections>
+              <inputs>
+                <input
+                  refId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input]"
+                  errorOrTruncationOperation="Insert"
+                  errorRowDisposition="FailComponent"
+                  hasSideEffects="true"
+                  name="OLE DB Destination Input">
+                  <inputColumns>
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].Columns[code_client]"
+                      cachedDataType="str"
+                      cachedLength="15"
+                      cachedName="code_client"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].ExternalColumns[code_client]"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].Columns[code_client]" />
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].Columns[id_client_oltp]"
+                      cachedDataType="i4"
+                      cachedName="id_client_oltp"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].ExternalColumns[id_client_oltp]"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].Columns[id_client_oltp]" />
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].Columns[date_inscription]"
+                      cachedDataType="dbDate"
+                      cachedName="date_inscription"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].ExternalColumns[date_inscription]"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].Columns[date_inscription]" />
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].Columns[est_identifie]"
+                      cachedDataType="bool"
+                      cachedName="est_identifie"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].ExternalColumns[est_identifie]"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].Columns[est_identifie]" />
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].Columns[segment]"
+                      cachedDataType="wstr"
+                      cachedLength="30"
+                      cachedName="segment"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].ExternalColumns[segment]"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].Columns[segment]" />
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].Columns[nb_tickets_s1]"
+                      cachedDataType="i4"
+                      cachedName="nb_tickets_s1"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].ExternalColumns[nb_tickets_s1]"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].Columns[nb_tickets_s1]" />
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].Columns[ca_total_s1_ttc]"
+                      cachedDataType="numeric"
+                      cachedName="ca_total_s1_ttc"
+                      cachedPrecision="12"
+                      cachedScale="2"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].ExternalColumns[ca_total_s1_ttc]"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].Columns[ca_total_s1_ttc]" />
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].Columns[recence_jours_s1]"
+                      cachedDataType="i4"
+                      cachedName="recence_jours_s1"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].ExternalColumns[recence_jours_s1]"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].Columns[recence_jours_s1]" />
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].Columns[periode_ref_segment]"
+                      cachedDataType="str"
+                      cachedLength="25"
+                      cachedName="periode_ref_segment"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].ExternalColumns[periode_ref_segment]"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].Columns[periode_ref_segment]" />
+                  </inputColumns>
+                  <externalMetadataColumns
+                    isUsed="True">
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].ExternalColumns[sk_client]"
+                      dataType="i4"
+                      name="sk_client" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].ExternalColumns[code_client]"
+                      codePage="1252"
+                      dataType="str"
+                      length="15"
+                      name="code_client" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].ExternalColumns[id_client_oltp]"
+                      dataType="i4"
+                      name="id_client_oltp" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].ExternalColumns[date_inscription]"
+                      dataType="dbDate"
+                      name="date_inscription" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].ExternalColumns[est_identifie]"
+                      dataType="bool"
+                      name="est_identifie" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].ExternalColumns[segment]"
+                      dataType="wstr"
+                      length="30"
+                      name="segment" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].ExternalColumns[nb_tickets_s1]"
+                      dataType="i4"
+                      name="nb_tickets_s1" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].ExternalColumns[ca_total_s1_ttc]"
+                      dataType="numeric"
+                      name="ca_total_s1_ttc"
+                      precision="12"
+                      scale="2" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].ExternalColumns[recence_jours_s1]"
+                      dataType="i4"
+                      name="recence_jours_s1" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input].ExternalColumns[periode_ref_segment]"
+                      codePage="1252"
+                      dataType="str"
+                      length="25"
+                      name="periode_ref_segment" />
+                  </externalMetadataColumns>
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Outputs[OLE DB Destination Error Output]"
+                  exclusionGroup="1"
+                  isErrorOut="true"
+                  name="OLE DB Destination Error Output"
+                  synchronousInputId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client"
+              componentClassID="Microsoft.OLEDBSource"
+              name="SRC - Dim_Client"
+              usesDispositions="true"
+              version="7">
+              <properties>
+                <property
+                  dataType="System.Int32"
+                  name="CommandTimeout">0</property>
+                <property
+                  dataType="System.String"
+                  name="OpenRowset"></property>
+                <property
+                  dataType="System.String"
+                  name="OpenRowsetVariable"></property>
+                <property
+                  dataType="System.String"
+                  name="SqlCommand">SELECT c.code_client, c.id_client AS id_client_oltp, c.date_inscription, CAST(1 AS BIT) AS est_identifie, CAST(N'En attente' AS NVARCHAR(30)) AS segment, CAST(0 AS INT) AS nb_tickets_s1, CAST(0.00 AS DECIMAL(12,2)) AS ca_total_s1_ttc, CAST(NULL AS INT) AS recence_jours_s1, CAST('2026-01-01..2026-06-30' AS VARCHAR(25)) AS periode_ref_segment FROM dbo.propre_Client c ORDER BY c.id_client</property>
+                <property
+                  dataType="System.String"
+                  name="SqlCommandVariable"></property>
+                <property
+                  dataType="System.Int32"
+                  name="DefaultCodePage">1252</property>
+                <property
+                  dataType="System.Boolean"
+                  name="AlwaysUseDefaultCodePage">false</property>
+                <property
+                  dataType="System.Int32"
+                  name="AccessMode"
+                  typeConverter="AccessMode">2</property>
+                <property
+                  dataType="System.String"
+                  name="ParameterMapping"></property>
+              </properties>
+              <connections>
+                <connection
+                  refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Connections[OleDbConnection]"
+                  connectionManagerID="Package.ConnectionManagers[CM_Staging]"
+                  connectionManagerRefId="Package.ConnectionManagers[CM_Staging]"
+                  name="OleDbConnection" />
+              </connections>
+              <outputs>
+                <output
+                  refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output]"
+                  name="OLE DB Source Output">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].Columns[code_client]"
+                      codePage="1252"
+                      dataType="str"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].ExternalColumns[code_client]"
+                      length="15"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].Columns[code_client]"
+                      name="code_client"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].Columns[id_client_oltp]"
+                      dataType="i4"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].ExternalColumns[id_client_oltp]"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].Columns[id_client_oltp]"
+                      name="id_client_oltp"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].Columns[date_inscription]"
+                      dataType="dbDate"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].ExternalColumns[date_inscription]"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].Columns[date_inscription]"
+                      name="date_inscription"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].Columns[est_identifie]"
+                      dataType="bool"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].ExternalColumns[est_identifie]"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].Columns[est_identifie]"
+                      name="est_identifie"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].Columns[segment]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].ExternalColumns[segment]"
+                      length="30"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].Columns[segment]"
+                      name="segment"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].Columns[nb_tickets_s1]"
+                      dataType="i4"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].ExternalColumns[nb_tickets_s1]"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].Columns[nb_tickets_s1]"
+                      name="nb_tickets_s1"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].Columns[ca_total_s1_ttc]"
+                      dataType="numeric"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].ExternalColumns[ca_total_s1_ttc]"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].Columns[ca_total_s1_ttc]"
+                      name="ca_total_s1_ttc"
+                      precision="12"
+                      scale="2"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].Columns[recence_jours_s1]"
+                      dataType="i4"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].ExternalColumns[recence_jours_s1]"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].Columns[recence_jours_s1]"
+                      name="recence_jours_s1"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].Columns[periode_ref_segment]"
+                      codePage="1252"
+                      dataType="str"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].ExternalColumns[periode_ref_segment]"
+                      length="25"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].Columns[periode_ref_segment]"
+                      name="periode_ref_segment"
+                      truncationRowDisposition="FailComponent" />
+                  </outputColumns>
+                  <externalMetadataColumns
+                    isUsed="True">
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].ExternalColumns[code_client]"
+                      codePage="1252"
+                      dataType="str"
+                      length="15"
+                      name="code_client" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].ExternalColumns[id_client_oltp]"
+                      dataType="i4"
+                      name="id_client_oltp" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].ExternalColumns[date_inscription]"
+                      dataType="dbDate"
+                      name="date_inscription" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].ExternalColumns[est_identifie]"
+                      dataType="bool"
+                      name="est_identifie" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].ExternalColumns[segment]"
+                      dataType="wstr"
+                      length="30"
+                      name="segment" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].ExternalColumns[nb_tickets_s1]"
+                      dataType="i4"
+                      name="nb_tickets_s1" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].ExternalColumns[ca_total_s1_ttc]"
+                      dataType="numeric"
+                      name="ca_total_s1_ttc"
+                      precision="12"
+                      scale="2" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].ExternalColumns[recence_jours_s1]"
+                      dataType="i4"
+                      name="recence_jours_s1" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output].ExternalColumns[periode_ref_segment]"
+                      codePage="1252"
+                      dataType="str"
+                      length="25"
+                      name="periode_ref_segment" />
+                  </externalMetadataColumns>
+                </output>
+                <output
+                  refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Error Output]"
+                  isErrorOut="true"
+                  name="OLE DB Source Error Output">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Error Output].Columns[code_client]"
+                      codePage="1252"
+                      dataType="str"
+                      length="15"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Error Output].Columns[code_client]"
+                      name="code_client" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Error Output].Columns[id_client_oltp]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Error Output].Columns[id_client_oltp]"
+                      name="id_client_oltp" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Error Output].Columns[date_inscription]"
+                      dataType="dbDate"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Error Output].Columns[date_inscription]"
+                      name="date_inscription" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Error Output].Columns[est_identifie]"
+                      dataType="bool"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Error Output].Columns[est_identifie]"
+                      name="est_identifie" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Error Output].Columns[segment]"
+                      dataType="wstr"
+                      length="30"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Error Output].Columns[segment]"
+                      name="segment" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Error Output].Columns[nb_tickets_s1]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Error Output].Columns[nb_tickets_s1]"
+                      name="nb_tickets_s1" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Error Output].Columns[ca_total_s1_ttc]"
+                      dataType="numeric"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Error Output].Columns[ca_total_s1_ttc]"
+                      name="ca_total_s1_ttc"
+                      precision="12"
+                      scale="2" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Error Output].Columns[recence_jours_s1]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Error Output].Columns[recence_jours_s1]"
+                      name="recence_jours_s1" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Error Output].Columns[periode_ref_segment]"
+                      codePage="1252"
+                      dataType="str"
+                      length="25"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Error Output].Columns[periode_ref_segment]"
+                      name="periode_ref_segment" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+          </components>
+          <paths>
+            <path
+              refId="Package\DFT - Charger Dim_Client.Paths[CNT - Dim_Client_Out]"
+              endId="Package\DFT - Charger Dim_Client\DST - Dim_Client.Inputs[OLE DB Destination Input]"
+              name="CNT - Dim_Client_Out"
+              startId="Package\DFT - Charger Dim_Client\CNT - Dim_Client.Outputs[Row Count Output 1]" />
+            <path
+              refId="Package\DFT - Charger Dim_Client.Paths[SRC - Dim_Client_Out]"
+              endId="Package\DFT - Charger Dim_Client\CNT - Dim_Client.Inputs[Row Count Input 1]"
+              name="SRC - Dim_Client_Out"
+              startId="Package\DFT - Charger Dim_Client\SRC - Dim_Client.Outputs[OLE DB Source Output]" />
+          </paths>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\DFT - Charger Dim_Magasin"
+      DTS:CreationName="Microsoft.Pipeline"
+      DTS:DTSID="{A3A06F2E-2D39-4C02-82FB-6FD523653075}"
+      DTS:ExecutableType="Microsoft.Pipeline"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="DFT - Charger Dim_Magasin">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <pipeline
+          version="1">
+          <components>
+            <component
+              refId="Package\DFT - Charger Dim_Magasin\CNT - Dim_Magasin"
+              componentClassID="Microsoft.RowCount"
+              name="CNT - Dim_Magasin">
+              <properties>
+                <property
+                  dataType="System.String"
+                  name="VariableName">User::NbDim_Magasin</property>
+              </properties>
+              <inputs>
+                <input
+                  refId="Package\DFT - Charger Dim_Magasin\CNT - Dim_Magasin.Inputs[Row Count Input 1]"
+                  hasSideEffects="true"
+                  name="Row Count Input 1">
+                  <externalMetadataColumns />
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\DFT - Charger Dim_Magasin\CNT - Dim_Magasin.Outputs[Row Count Output 1]"
+                  name="Row Count Output 1"
+                  synchronousInputId="Package\DFT - Charger Dim_Magasin\CNT - Dim_Magasin.Inputs[Row Count Input 1]">
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin"
+              componentClassID="Microsoft.OLEDBDestination"
+              name="DST - Dim_Magasin"
+              usesDispositions="true"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.Int32"
+                  name="CommandTimeout">0</property>
+                <property
+                  dataType="System.String"
+                  name="OpenRowset">[dbo].[Dim_Magasin]</property>
+                <property
+                  dataType="System.String"
+                  name="OpenRowsetVariable"></property>
+                <property
+                  dataType="System.String"
+                  name="SqlCommand"></property>
+                <property
+                  dataType="System.Int32"
+                  name="DefaultCodePage">1252</property>
+                <property
+                  dataType="System.Boolean"
+                  name="AlwaysUseDefaultCodePage">false</property>
+                <property
+                  dataType="System.Int32"
+                  name="AccessMode"
+                  typeConverter="AccessMode">3</property>
+                <property
+                  dataType="System.Boolean"
+                  name="FastLoadKeepIdentity">false</property>
+                <property
+                  dataType="System.Boolean"
+                  name="FastLoadKeepNulls">true</property>
+                <property
+                  dataType="System.String"
+                  name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+                <property
+                  dataType="System.Int32"
+                  name="FastLoadMaxInsertCommitSize">2147483647</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Connections[OleDbConnection]"
+                  connectionManagerID="Package.ConnectionManagers[CM_DWH]"
+                  connectionManagerRefId="Package.ConnectionManagers[CM_DWH]"
+                  name="OleDbConnection" />
+              </connections>
+              <inputs>
+                <input
+                  refId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input]"
+                  errorOrTruncationOperation="Insert"
+                  errorRowDisposition="FailComponent"
+                  hasSideEffects="true"
+                  name="OLE DB Destination Input">
+                  <inputColumns>
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].Columns[code_magasin]"
+                      cachedDataType="str"
+                      cachedLength="10"
+                      cachedName="code_magasin"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].ExternalColumns[code_magasin]"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].Columns[code_magasin]" />
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].Columns[id_magasin_oltp]"
+                      cachedDataType="i4"
+                      cachedName="id_magasin_oltp"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].ExternalColumns[id_magasin_oltp]"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].Columns[id_magasin_oltp]" />
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].Columns[nom_magasin]"
+                      cachedDataType="wstr"
+                      cachedLength="100"
+                      cachedName="nom_magasin"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].ExternalColumns[nom_magasin]"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].Columns[nom_magasin]" />
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].Columns[ville]"
+                      cachedDataType="wstr"
+                      cachedLength="60"
+                      cachedName="ville"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].ExternalColumns[ville]"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].Columns[ville]" />
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].Columns[surface_m2]"
+                      cachedDataType="i4"
+                      cachedName="surface_m2"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].ExternalColumns[surface_m2]"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].Columns[surface_m2]" />
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].Columns[date_ouverture]"
+                      cachedDataType="dbDate"
+                      cachedName="date_ouverture"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].ExternalColumns[date_ouverture]"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].Columns[date_ouverture]" />
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].Columns[id_zone_oltp]"
+                      cachedDataType="i4"
+                      cachedName="id_zone_oltp"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].ExternalColumns[id_zone_oltp]"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].Columns[id_zone_oltp]" />
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].Columns[code_zone]"
+                      cachedDataType="str"
+                      cachedLength="10"
+                      cachedName="code_zone"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].ExternalColumns[code_zone]"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].Columns[code_zone]" />
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].Columns[libelle_zone]"
+                      cachedDataType="wstr"
+                      cachedLength="60"
+                      cachedName="libelle_zone"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].ExternalColumns[libelle_zone]"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].Columns[libelle_zone]" />
+                  </inputColumns>
+                  <externalMetadataColumns
+                    isUsed="True">
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].ExternalColumns[sk_magasin]"
+                      dataType="i4"
+                      name="sk_magasin" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].ExternalColumns[code_magasin]"
+                      codePage="1252"
+                      dataType="str"
+                      length="10"
+                      name="code_magasin" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].ExternalColumns[id_magasin_oltp]"
+                      dataType="i4"
+                      name="id_magasin_oltp" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].ExternalColumns[nom_magasin]"
+                      dataType="wstr"
+                      length="100"
+                      name="nom_magasin" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].ExternalColumns[ville]"
+                      dataType="wstr"
+                      length="60"
+                      name="ville" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].ExternalColumns[surface_m2]"
+                      dataType="i4"
+                      name="surface_m2" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].ExternalColumns[date_ouverture]"
+                      dataType="dbDate"
+                      name="date_ouverture" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].ExternalColumns[id_zone_oltp]"
+                      dataType="i4"
+                      name="id_zone_oltp" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].ExternalColumns[code_zone]"
+                      codePage="1252"
+                      dataType="str"
+                      length="10"
+                      name="code_zone" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input].ExternalColumns[libelle_zone]"
+                      dataType="wstr"
+                      length="60"
+                      name="libelle_zone" />
+                  </externalMetadataColumns>
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Outputs[OLE DB Destination Error Output]"
+                  exclusionGroup="1"
+                  isErrorOut="true"
+                  name="OLE DB Destination Error Output"
+                  synchronousInputId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin"
+              componentClassID="Microsoft.OLEDBSource"
+              name="SRC - Dim_Magasin"
+              usesDispositions="true"
+              version="7">
+              <properties>
+                <property
+                  dataType="System.Int32"
+                  name="CommandTimeout">0</property>
+                <property
+                  dataType="System.String"
+                  name="OpenRowset"></property>
+                <property
+                  dataType="System.String"
+                  name="OpenRowsetVariable"></property>
+                <property
+                  dataType="System.String"
+                  name="SqlCommand">SELECT m.code_magasin, m.id_magasin AS id_magasin_oltp, m.nom_magasin, m.ville, m.surface_m2, m.date_ouverture, z.id_zone AS id_zone_oltp, z.code_zone, z.libelle_zone FROM dbo.propre_Magasin m INNER JOIN dbo.propre_Zone z ON z.id_zone = m.id_zone ORDER BY m.id_magasin</property>
+                <property
+                  dataType="System.String"
+                  name="SqlCommandVariable"></property>
+                <property
+                  dataType="System.Int32"
+                  name="DefaultCodePage">1252</property>
+                <property
+                  dataType="System.Boolean"
+                  name="AlwaysUseDefaultCodePage">false</property>
+                <property
+                  dataType="System.Int32"
+                  name="AccessMode"
+                  typeConverter="AccessMode">2</property>
+                <property
+                  dataType="System.String"
+                  name="ParameterMapping"></property>
+              </properties>
+              <connections>
+                <connection
+                  refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Connections[OleDbConnection]"
+                  connectionManagerID="Package.ConnectionManagers[CM_Staging]"
+                  connectionManagerRefId="Package.ConnectionManagers[CM_Staging]"
+                  name="OleDbConnection" />
+              </connections>
+              <outputs>
+                <output
+                  refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output]"
+                  name="OLE DB Source Output">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].Columns[code_magasin]"
+                      codePage="1252"
+                      dataType="str"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].ExternalColumns[code_magasin]"
+                      length="10"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].Columns[code_magasin]"
+                      name="code_magasin"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].Columns[id_magasin_oltp]"
+                      dataType="i4"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].ExternalColumns[id_magasin_oltp]"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].Columns[id_magasin_oltp]"
+                      name="id_magasin_oltp"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].Columns[nom_magasin]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].ExternalColumns[nom_magasin]"
+                      length="100"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].Columns[nom_magasin]"
+                      name="nom_magasin"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].Columns[ville]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].ExternalColumns[ville]"
+                      length="60"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].Columns[ville]"
+                      name="ville"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].Columns[surface_m2]"
+                      dataType="i4"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].ExternalColumns[surface_m2]"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].Columns[surface_m2]"
+                      name="surface_m2"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].Columns[date_ouverture]"
+                      dataType="dbDate"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].ExternalColumns[date_ouverture]"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].Columns[date_ouverture]"
+                      name="date_ouverture"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].Columns[id_zone_oltp]"
+                      dataType="i4"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].ExternalColumns[id_zone_oltp]"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].Columns[id_zone_oltp]"
+                      name="id_zone_oltp"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].Columns[code_zone]"
+                      codePage="1252"
+                      dataType="str"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].ExternalColumns[code_zone]"
+                      length="10"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].Columns[code_zone]"
+                      name="code_zone"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].Columns[libelle_zone]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].ExternalColumns[libelle_zone]"
+                      length="60"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].Columns[libelle_zone]"
+                      name="libelle_zone"
+                      truncationRowDisposition="FailComponent" />
+                  </outputColumns>
+                  <externalMetadataColumns
+                    isUsed="True">
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].ExternalColumns[code_magasin]"
+                      codePage="1252"
+                      dataType="str"
+                      length="10"
+                      name="code_magasin" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].ExternalColumns[id_magasin_oltp]"
+                      dataType="i4"
+                      name="id_magasin_oltp" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].ExternalColumns[nom_magasin]"
+                      dataType="wstr"
+                      length="100"
+                      name="nom_magasin" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].ExternalColumns[ville]"
+                      dataType="wstr"
+                      length="60"
+                      name="ville" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].ExternalColumns[surface_m2]"
+                      dataType="i4"
+                      name="surface_m2" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].ExternalColumns[date_ouverture]"
+                      dataType="dbDate"
+                      name="date_ouverture" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].ExternalColumns[id_zone_oltp]"
+                      dataType="i4"
+                      name="id_zone_oltp" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].ExternalColumns[code_zone]"
+                      codePage="1252"
+                      dataType="str"
+                      length="10"
+                      name="code_zone" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output].ExternalColumns[libelle_zone]"
+                      dataType="wstr"
+                      length="60"
+                      name="libelle_zone" />
+                  </externalMetadataColumns>
+                </output>
+                <output
+                  refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Error Output]"
+                  isErrorOut="true"
+                  name="OLE DB Source Error Output">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Error Output].Columns[code_magasin]"
+                      codePage="1252"
+                      dataType="str"
+                      length="10"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Error Output].Columns[code_magasin]"
+                      name="code_magasin" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Error Output].Columns[id_magasin_oltp]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Error Output].Columns[id_magasin_oltp]"
+                      name="id_magasin_oltp" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Error Output].Columns[nom_magasin]"
+                      dataType="wstr"
+                      length="100"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Error Output].Columns[nom_magasin]"
+                      name="nom_magasin" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Error Output].Columns[ville]"
+                      dataType="wstr"
+                      length="60"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Error Output].Columns[ville]"
+                      name="ville" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Error Output].Columns[surface_m2]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Error Output].Columns[surface_m2]"
+                      name="surface_m2" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Error Output].Columns[date_ouverture]"
+                      dataType="dbDate"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Error Output].Columns[date_ouverture]"
+                      name="date_ouverture" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Error Output].Columns[id_zone_oltp]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Error Output].Columns[id_zone_oltp]"
+                      name="id_zone_oltp" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Error Output].Columns[code_zone]"
+                      codePage="1252"
+                      dataType="str"
+                      length="10"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Error Output].Columns[code_zone]"
+                      name="code_zone" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Error Output].Columns[libelle_zone]"
+                      dataType="wstr"
+                      length="60"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Error Output].Columns[libelle_zone]"
+                      name="libelle_zone" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+          </components>
+          <paths>
+            <path
+              refId="Package\DFT - Charger Dim_Magasin.Paths[CNT - Dim_Magasin_Out]"
+              endId="Package\DFT - Charger Dim_Magasin\DST - Dim_Magasin.Inputs[OLE DB Destination Input]"
+              name="CNT - Dim_Magasin_Out"
+              startId="Package\DFT - Charger Dim_Magasin\CNT - Dim_Magasin.Outputs[Row Count Output 1]" />
+            <path
+              refId="Package\DFT - Charger Dim_Magasin.Paths[SRC - Dim_Magasin_Out]"
+              endId="Package\DFT - Charger Dim_Magasin\CNT - Dim_Magasin.Inputs[Row Count Input 1]"
+              name="SRC - Dim_Magasin_Out"
+              startId="Package\DFT - Charger Dim_Magasin\SRC - Dim_Magasin.Outputs[OLE DB Source Output]" />
+          </paths>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\DFT - Charger Dim_Produit"
+      DTS:CreationName="Microsoft.Pipeline"
+      DTS:DTSID="{C75B57C0-32C3-4167-813B-2B92885E8530}"
+      DTS:ExecutableType="Microsoft.Pipeline"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="DFT - Charger Dim_Produit">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <pipeline
+          version="1">
+          <components>
+            <component
+              refId="Package\DFT - Charger Dim_Produit\CNT - Dim_Produit"
+              componentClassID="Microsoft.RowCount"
+              name="CNT - Dim_Produit">
+              <properties>
+                <property
+                  dataType="System.String"
+                  name="VariableName">User::NbDim_Produit</property>
+              </properties>
+              <inputs>
+                <input
+                  refId="Package\DFT - Charger Dim_Produit\CNT - Dim_Produit.Inputs[Row Count Input 1]"
+                  hasSideEffects="true"
+                  name="Row Count Input 1">
+                  <externalMetadataColumns />
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\DFT - Charger Dim_Produit\CNT - Dim_Produit.Outputs[Row Count Output 1]"
+                  name="Row Count Output 1"
+                  synchronousInputId="Package\DFT - Charger Dim_Produit\CNT - Dim_Produit.Inputs[Row Count Input 1]">
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit"
+              componentClassID="Microsoft.OLEDBDestination"
+              name="DST - Dim_Produit"
+              usesDispositions="true"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.Int32"
+                  name="CommandTimeout">0</property>
+                <property
+                  dataType="System.String"
+                  name="OpenRowset">[dbo].[Dim_Produit]</property>
+                <property
+                  dataType="System.String"
+                  name="OpenRowsetVariable"></property>
+                <property
+                  dataType="System.String"
+                  name="SqlCommand"></property>
+                <property
+                  dataType="System.Int32"
+                  name="DefaultCodePage">1252</property>
+                <property
+                  dataType="System.Boolean"
+                  name="AlwaysUseDefaultCodePage">false</property>
+                <property
+                  dataType="System.Int32"
+                  name="AccessMode"
+                  typeConverter="AccessMode">3</property>
+                <property
+                  dataType="System.Boolean"
+                  name="FastLoadKeepIdentity">false</property>
+                <property
+                  dataType="System.Boolean"
+                  name="FastLoadKeepNulls">true</property>
+                <property
+                  dataType="System.String"
+                  name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+                <property
+                  dataType="System.Int32"
+                  name="FastLoadMaxInsertCommitSize">2147483647</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Connections[OleDbConnection]"
+                  connectionManagerID="Package.ConnectionManagers[CM_DWH]"
+                  connectionManagerRefId="Package.ConnectionManagers[CM_DWH]"
+                  name="OleDbConnection" />
+              </connections>
+              <inputs>
+                <input
+                  refId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input]"
+                  errorOrTruncationOperation="Insert"
+                  errorRowDisposition="FailComponent"
+                  hasSideEffects="true"
+                  name="OLE DB Destination Input">
+                  <inputColumns>
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input].Columns[code_produit]"
+                      cachedDataType="str"
+                      cachedLength="10"
+                      cachedName="code_produit"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input].ExternalColumns[code_produit]"
+                      lineageId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].Columns[code_produit]" />
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input].Columns[id_produit_oltp]"
+                      cachedDataType="i4"
+                      cachedName="id_produit_oltp"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input].ExternalColumns[id_produit_oltp]"
+                      lineageId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].Columns[id_produit_oltp]" />
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input].Columns[libelle_produit]"
+                      cachedDataType="wstr"
+                      cachedLength="120"
+                      cachedName="libelle_produit"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input].ExternalColumns[libelle_produit]"
+                      lineageId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].Columns[libelle_produit]" />
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input].Columns[prix_catalogue]"
+                      cachedDataType="numeric"
+                      cachedName="prix_catalogue"
+                      cachedPrecision="10"
+                      cachedScale="2"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input].ExternalColumns[prix_catalogue]"
+                      lineageId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].Columns[prix_catalogue]" />
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input].Columns[actif]"
+                      cachedDataType="bool"
+                      cachedName="actif"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input].ExternalColumns[actif]"
+                      lineageId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].Columns[actif]" />
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input].Columns[id_categorie_oltp]"
+                      cachedDataType="i4"
+                      cachedName="id_categorie_oltp"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input].ExternalColumns[id_categorie_oltp]"
+                      lineageId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].Columns[id_categorie_oltp]" />
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input].Columns[code_categorie]"
+                      cachedDataType="str"
+                      cachedLength="10"
+                      cachedName="code_categorie"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input].ExternalColumns[code_categorie]"
+                      lineageId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].Columns[code_categorie]" />
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input].Columns[libelle_categorie]"
+                      cachedDataType="wstr"
+                      cachedLength="80"
+                      cachedName="libelle_categorie"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input].ExternalColumns[libelle_categorie]"
+                      lineageId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].Columns[libelle_categorie]" />
+                  </inputColumns>
+                  <externalMetadataColumns
+                    isUsed="True">
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input].ExternalColumns[sk_produit]"
+                      dataType="i4"
+                      name="sk_produit" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input].ExternalColumns[code_produit]"
+                      codePage="1252"
+                      dataType="str"
+                      length="10"
+                      name="code_produit" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input].ExternalColumns[id_produit_oltp]"
+                      dataType="i4"
+                      name="id_produit_oltp" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input].ExternalColumns[libelle_produit]"
+                      dataType="wstr"
+                      length="120"
+                      name="libelle_produit" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input].ExternalColumns[prix_catalogue]"
+                      dataType="numeric"
+                      name="prix_catalogue"
+                      precision="10"
+                      scale="2" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input].ExternalColumns[actif]"
+                      dataType="bool"
+                      name="actif" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input].ExternalColumns[id_categorie_oltp]"
+                      dataType="i4"
+                      name="id_categorie_oltp" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input].ExternalColumns[code_categorie]"
+                      codePage="1252"
+                      dataType="str"
+                      length="10"
+                      name="code_categorie" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input].ExternalColumns[libelle_categorie]"
+                      dataType="wstr"
+                      length="80"
+                      name="libelle_categorie" />
+                  </externalMetadataColumns>
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Outputs[OLE DB Destination Error Output]"
+                  exclusionGroup="1"
+                  isErrorOut="true"
+                  name="OLE DB Destination Error Output"
+                  synchronousInputId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit"
+              componentClassID="Microsoft.OLEDBSource"
+              name="SRC - Dim_Produit"
+              usesDispositions="true"
+              version="7">
+              <properties>
+                <property
+                  dataType="System.Int32"
+                  name="CommandTimeout">0</property>
+                <property
+                  dataType="System.String"
+                  name="OpenRowset"></property>
+                <property
+                  dataType="System.String"
+                  name="OpenRowsetVariable"></property>
+                <property
+                  dataType="System.String"
+                  name="SqlCommand">SELECT p.code_produit, p.id_produit AS id_produit_oltp, p.libelle_produit, p.prix_catalogue, p.actif, c.id_categorie AS id_categorie_oltp, c.code_categorie, c.libelle_categorie FROM dbo.propre_Produit p INNER JOIN dbo.propre_Categorie c ON c.id_categorie = p.id_categorie ORDER BY p.id_produit</property>
+                <property
+                  dataType="System.String"
+                  name="SqlCommandVariable"></property>
+                <property
+                  dataType="System.Int32"
+                  name="DefaultCodePage">1252</property>
+                <property
+                  dataType="System.Boolean"
+                  name="AlwaysUseDefaultCodePage">false</property>
+                <property
+                  dataType="System.Int32"
+                  name="AccessMode"
+                  typeConverter="AccessMode">2</property>
+                <property
+                  dataType="System.String"
+                  name="ParameterMapping"></property>
+              </properties>
+              <connections>
+                <connection
+                  refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Connections[OleDbConnection]"
+                  connectionManagerID="Package.ConnectionManagers[CM_Staging]"
+                  connectionManagerRefId="Package.ConnectionManagers[CM_Staging]"
+                  name="OleDbConnection" />
+              </connections>
+              <outputs>
+                <output
+                  refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output]"
+                  name="OLE DB Source Output">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].Columns[code_produit]"
+                      codePage="1252"
+                      dataType="str"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].ExternalColumns[code_produit]"
+                      length="10"
+                      lineageId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].Columns[code_produit]"
+                      name="code_produit"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].Columns[id_produit_oltp]"
+                      dataType="i4"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].ExternalColumns[id_produit_oltp]"
+                      lineageId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].Columns[id_produit_oltp]"
+                      name="id_produit_oltp"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].Columns[libelle_produit]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].ExternalColumns[libelle_produit]"
+                      length="120"
+                      lineageId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].Columns[libelle_produit]"
+                      name="libelle_produit"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].Columns[prix_catalogue]"
+                      dataType="numeric"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].ExternalColumns[prix_catalogue]"
+                      lineageId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].Columns[prix_catalogue]"
+                      name="prix_catalogue"
+                      precision="10"
+                      scale="2"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].Columns[actif]"
+                      dataType="bool"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].ExternalColumns[actif]"
+                      lineageId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].Columns[actif]"
+                      name="actif"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].Columns[id_categorie_oltp]"
+                      dataType="i4"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].ExternalColumns[id_categorie_oltp]"
+                      lineageId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].Columns[id_categorie_oltp]"
+                      name="id_categorie_oltp"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].Columns[code_categorie]"
+                      codePage="1252"
+                      dataType="str"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].ExternalColumns[code_categorie]"
+                      length="10"
+                      lineageId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].Columns[code_categorie]"
+                      name="code_categorie"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].Columns[libelle_categorie]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].ExternalColumns[libelle_categorie]"
+                      length="80"
+                      lineageId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].Columns[libelle_categorie]"
+                      name="libelle_categorie"
+                      truncationRowDisposition="FailComponent" />
+                  </outputColumns>
+                  <externalMetadataColumns
+                    isUsed="True">
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].ExternalColumns[code_produit]"
+                      codePage="1252"
+                      dataType="str"
+                      length="10"
+                      name="code_produit" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].ExternalColumns[id_produit_oltp]"
+                      dataType="i4"
+                      name="id_produit_oltp" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].ExternalColumns[libelle_produit]"
+                      dataType="wstr"
+                      length="120"
+                      name="libelle_produit" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].ExternalColumns[prix_catalogue]"
+                      dataType="numeric"
+                      name="prix_catalogue"
+                      precision="10"
+                      scale="2" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].ExternalColumns[actif]"
+                      dataType="bool"
+                      name="actif" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].ExternalColumns[id_categorie_oltp]"
+                      dataType="i4"
+                      name="id_categorie_oltp" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].ExternalColumns[code_categorie]"
+                      codePage="1252"
+                      dataType="str"
+                      length="10"
+                      name="code_categorie" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output].ExternalColumns[libelle_categorie]"
+                      dataType="wstr"
+                      length="80"
+                      name="libelle_categorie" />
+                  </externalMetadataColumns>
+                </output>
+                <output
+                  refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Error Output]"
+                  isErrorOut="true"
+                  name="OLE DB Source Error Output">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Error Output].Columns[code_produit]"
+                      codePage="1252"
+                      dataType="str"
+                      length="10"
+                      lineageId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Error Output].Columns[code_produit]"
+                      name="code_produit" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Error Output].Columns[id_produit_oltp]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Error Output].Columns[id_produit_oltp]"
+                      name="id_produit_oltp" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Error Output].Columns[libelle_produit]"
+                      dataType="wstr"
+                      length="120"
+                      lineageId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Error Output].Columns[libelle_produit]"
+                      name="libelle_produit" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Error Output].Columns[prix_catalogue]"
+                      dataType="numeric"
+                      lineageId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Error Output].Columns[prix_catalogue]"
+                      name="prix_catalogue"
+                      precision="10"
+                      scale="2" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Error Output].Columns[actif]"
+                      dataType="bool"
+                      lineageId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Error Output].Columns[actif]"
+                      name="actif" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Error Output].Columns[id_categorie_oltp]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Error Output].Columns[id_categorie_oltp]"
+                      name="id_categorie_oltp" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Error Output].Columns[code_categorie]"
+                      codePage="1252"
+                      dataType="str"
+                      length="10"
+                      lineageId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Error Output].Columns[code_categorie]"
+                      name="code_categorie" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Error Output].Columns[libelle_categorie]"
+                      dataType="wstr"
+                      length="80"
+                      lineageId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Error Output].Columns[libelle_categorie]"
+                      name="libelle_categorie" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+          </components>
+          <paths>
+            <path
+              refId="Package\DFT - Charger Dim_Produit.Paths[CNT - Dim_Produit_Out]"
+              endId="Package\DFT - Charger Dim_Produit\DST - Dim_Produit.Inputs[OLE DB Destination Input]"
+              name="CNT - Dim_Produit_Out"
+              startId="Package\DFT - Charger Dim_Produit\CNT - Dim_Produit.Outputs[Row Count Output 1]" />
+            <path
+              refId="Package\DFT - Charger Dim_Produit.Paths[SRC - Dim_Produit_Out]"
+              endId="Package\DFT - Charger Dim_Produit\CNT - Dim_Produit.Inputs[Row Count Input 1]"
+              name="SRC - Dim_Produit_Out"
+              startId="Package\DFT - Charger Dim_Produit\SRC - Dim_Produit.Outputs[OLE DB Source Output]" />
+          </paths>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\DFT - Charger Dim_Type_Promotion"
+      DTS:CreationName="Microsoft.Pipeline"
+      DTS:DTSID="{9823A3C2-038A-4FC7-BFB7-98EB5008DDF5}"
+      DTS:ExecutableType="Microsoft.Pipeline"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="DFT - Charger Dim_Type_Promotion">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <pipeline
+          version="1">
+          <components>
+            <component
+              refId="Package\DFT - Charger Dim_Type_Promotion\CNT - Dim_Type_Promotion"
+              componentClassID="Microsoft.RowCount"
+              name="CNT - Dim_Type_Promotion">
+              <properties>
+                <property
+                  dataType="System.String"
+                  name="VariableName">User::NbDim_Type_Promotion</property>
+              </properties>
+              <inputs>
+                <input
+                  refId="Package\DFT - Charger Dim_Type_Promotion\CNT - Dim_Type_Promotion.Inputs[Row Count Input 1]"
+                  hasSideEffects="true"
+                  name="Row Count Input 1">
+                  <externalMetadataColumns />
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\DFT - Charger Dim_Type_Promotion\CNT - Dim_Type_Promotion.Outputs[Row Count Output 1]"
+                  name="Row Count Output 1"
+                  synchronousInputId="Package\DFT - Charger Dim_Type_Promotion\CNT - Dim_Type_Promotion.Inputs[Row Count Input 1]">
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\DFT - Charger Dim_Type_Promotion\DST - Dim_Type_Promotion"
+              componentClassID="Microsoft.OLEDBDestination"
+              name="DST - Dim_Type_Promotion"
+              usesDispositions="true"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.Int32"
+                  name="CommandTimeout">0</property>
+                <property
+                  dataType="System.String"
+                  name="OpenRowset">[dbo].[Dim_Type_Promotion]</property>
+                <property
+                  dataType="System.String"
+                  name="OpenRowsetVariable"></property>
+                <property
+                  dataType="System.String"
+                  name="SqlCommand"></property>
+                <property
+                  dataType="System.Int32"
+                  name="DefaultCodePage">1252</property>
+                <property
+                  dataType="System.Boolean"
+                  name="AlwaysUseDefaultCodePage">false</property>
+                <property
+                  dataType="System.Int32"
+                  name="AccessMode"
+                  typeConverter="AccessMode">3</property>
+                <property
+                  dataType="System.Boolean"
+                  name="FastLoadKeepIdentity">false</property>
+                <property
+                  dataType="System.Boolean"
+                  name="FastLoadKeepNulls">true</property>
+                <property
+                  dataType="System.String"
+                  name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+                <property
+                  dataType="System.Int32"
+                  name="FastLoadMaxInsertCommitSize">2147483647</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="Package\DFT - Charger Dim_Type_Promotion\DST - Dim_Type_Promotion.Connections[OleDbConnection]"
+                  connectionManagerID="Package.ConnectionManagers[CM_DWH]"
+                  connectionManagerRefId="Package.ConnectionManagers[CM_DWH]"
+                  name="OleDbConnection" />
+              </connections>
+              <inputs>
+                <input
+                  refId="Package\DFT - Charger Dim_Type_Promotion\DST - Dim_Type_Promotion.Inputs[OLE DB Destination Input]"
+                  errorOrTruncationOperation="Insert"
+                  errorRowDisposition="FailComponent"
+                  hasSideEffects="true"
+                  name="OLE DB Destination Input">
+                  <inputColumns>
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Type_Promotion\DST - Dim_Type_Promotion.Inputs[OLE DB Destination Input].Columns[code_type_promo]"
+                      cachedDataType="wstr"
+                      cachedLength="40"
+                      cachedName="code_type_promo"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Type_Promotion\DST - Dim_Type_Promotion.Inputs[OLE DB Destination Input].ExternalColumns[code_type_promo]"
+                      lineageId="Package\DFT - Charger Dim_Type_Promotion\SRC - Dim_Type_Promotion.Outputs[OLE DB Source Output].Columns[code_type_promo]" />
+                    <inputColumn
+                      refId="Package\DFT - Charger Dim_Type_Promotion\DST - Dim_Type_Promotion.Inputs[OLE DB Destination Input].Columns[libelle_type_promo]"
+                      cachedDataType="wstr"
+                      cachedLength="60"
+                      cachedName="libelle_type_promo"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Type_Promotion\DST - Dim_Type_Promotion.Inputs[OLE DB Destination Input].ExternalColumns[libelle_type_promo]"
+                      lineageId="Package\DFT - Charger Dim_Type_Promotion\SRC - Dim_Type_Promotion.Outputs[OLE DB Source Output].Columns[libelle_type_promo]" />
+                  </inputColumns>
+                  <externalMetadataColumns
+                    isUsed="True">
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Type_Promotion\DST - Dim_Type_Promotion.Inputs[OLE DB Destination Input].ExternalColumns[sk_type_promo]"
+                      dataType="i4"
+                      name="sk_type_promo" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Type_Promotion\DST - Dim_Type_Promotion.Inputs[OLE DB Destination Input].ExternalColumns[code_type_promo]"
+                      dataType="wstr"
+                      length="40"
+                      name="code_type_promo" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Type_Promotion\DST - Dim_Type_Promotion.Inputs[OLE DB Destination Input].ExternalColumns[libelle_type_promo]"
+                      dataType="wstr"
+                      length="60"
+                      name="libelle_type_promo" />
+                  </externalMetadataColumns>
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\DFT - Charger Dim_Type_Promotion\DST - Dim_Type_Promotion.Outputs[OLE DB Destination Error Output]"
+                  exclusionGroup="1"
+                  isErrorOut="true"
+                  name="OLE DB Destination Error Output"
+                  synchronousInputId="Package\DFT - Charger Dim_Type_Promotion\DST - Dim_Type_Promotion.Inputs[OLE DB Destination Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Type_Promotion\DST - Dim_Type_Promotion.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Type_Promotion\DST - Dim_Type_Promotion.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Type_Promotion\DST - Dim_Type_Promotion.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Type_Promotion\DST - Dim_Type_Promotion.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\DFT - Charger Dim_Type_Promotion\SRC - Dim_Type_Promotion"
+              componentClassID="Microsoft.OLEDBSource"
+              name="SRC - Dim_Type_Promotion"
+              usesDispositions="true"
+              version="7">
+              <properties>
+                <property
+                  dataType="System.Int32"
+                  name="CommandTimeout">0</property>
+                <property
+                  dataType="System.String"
+                  name="OpenRowset"></property>
+                <property
+                  dataType="System.String"
+                  name="OpenRowsetVariable"></property>
+                <property
+                  dataType="System.String"
+                  name="SqlCommand">SELECT DISTINCT type_promotion AS code_type_promo, CAST(type_promotion AS NVARCHAR(60)) AS libelle_type_promo FROM dbo.propre_campagnes_promo ORDER BY type_promotion</property>
+                <property
+                  dataType="System.String"
+                  name="SqlCommandVariable"></property>
+                <property
+                  dataType="System.Int32"
+                  name="DefaultCodePage">1252</property>
+                <property
+                  dataType="System.Boolean"
+                  name="AlwaysUseDefaultCodePage">false</property>
+                <property
+                  dataType="System.Int32"
+                  name="AccessMode"
+                  typeConverter="AccessMode">2</property>
+                <property
+                  dataType="System.String"
+                  name="ParameterMapping"></property>
+              </properties>
+              <connections>
+                <connection
+                  refId="Package\DFT - Charger Dim_Type_Promotion\SRC - Dim_Type_Promotion.Connections[OleDbConnection]"
+                  connectionManagerID="Package.ConnectionManagers[CM_Staging]"
+                  connectionManagerRefId="Package.ConnectionManagers[CM_Staging]"
+                  name="OleDbConnection" />
+              </connections>
+              <outputs>
+                <output
+                  refId="Package\DFT - Charger Dim_Type_Promotion\SRC - Dim_Type_Promotion.Outputs[OLE DB Source Output]"
+                  name="OLE DB Source Output">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Type_Promotion\SRC - Dim_Type_Promotion.Outputs[OLE DB Source Output].Columns[code_type_promo]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Type_Promotion\SRC - Dim_Type_Promotion.Outputs[OLE DB Source Output].ExternalColumns[code_type_promo]"
+                      length="40"
+                      lineageId="Package\DFT - Charger Dim_Type_Promotion\SRC - Dim_Type_Promotion.Outputs[OLE DB Source Output].Columns[code_type_promo]"
+                      name="code_type_promo"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Type_Promotion\SRC - Dim_Type_Promotion.Outputs[OLE DB Source Output].Columns[libelle_type_promo]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\DFT - Charger Dim_Type_Promotion\SRC - Dim_Type_Promotion.Outputs[OLE DB Source Output].ExternalColumns[libelle_type_promo]"
+                      length="60"
+                      lineageId="Package\DFT - Charger Dim_Type_Promotion\SRC - Dim_Type_Promotion.Outputs[OLE DB Source Output].Columns[libelle_type_promo]"
+                      name="libelle_type_promo"
+                      truncationRowDisposition="FailComponent" />
+                  </outputColumns>
+                  <externalMetadataColumns
+                    isUsed="True">
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Type_Promotion\SRC - Dim_Type_Promotion.Outputs[OLE DB Source Output].ExternalColumns[code_type_promo]"
+                      dataType="wstr"
+                      length="40"
+                      name="code_type_promo" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Charger Dim_Type_Promotion\SRC - Dim_Type_Promotion.Outputs[OLE DB Source Output].ExternalColumns[libelle_type_promo]"
+                      dataType="wstr"
+                      length="60"
+                      name="libelle_type_promo" />
+                  </externalMetadataColumns>
+                </output>
+                <output
+                  refId="Package\DFT - Charger Dim_Type_Promotion\SRC - Dim_Type_Promotion.Outputs[OLE DB Source Error Output]"
+                  isErrorOut="true"
+                  name="OLE DB Source Error Output">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Type_Promotion\SRC - Dim_Type_Promotion.Outputs[OLE DB Source Error Output].Columns[code_type_promo]"
+                      dataType="wstr"
+                      length="40"
+                      lineageId="Package\DFT - Charger Dim_Type_Promotion\SRC - Dim_Type_Promotion.Outputs[OLE DB Source Error Output].Columns[code_type_promo]"
+                      name="code_type_promo" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Type_Promotion\SRC - Dim_Type_Promotion.Outputs[OLE DB Source Error Output].Columns[libelle_type_promo]"
+                      dataType="wstr"
+                      length="60"
+                      lineageId="Package\DFT - Charger Dim_Type_Promotion\SRC - Dim_Type_Promotion.Outputs[OLE DB Source Error Output].Columns[libelle_type_promo]"
+                      name="libelle_type_promo" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Type_Promotion\SRC - Dim_Type_Promotion.Outputs[OLE DB Source Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Type_Promotion\SRC - Dim_Type_Promotion.Outputs[OLE DB Source Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\DFT - Charger Dim_Type_Promotion\SRC - Dim_Type_Promotion.Outputs[OLE DB Source Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Charger Dim_Type_Promotion\SRC - Dim_Type_Promotion.Outputs[OLE DB Source Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+          </components>
+          <paths>
+            <path
+              refId="Package\DFT - Charger Dim_Type_Promotion.Paths[CNT - Dim_Type_Promotion_Out]"
+              endId="Package\DFT - Charger Dim_Type_Promotion\DST - Dim_Type_Promotion.Inputs[OLE DB Destination Input]"
+              name="CNT - Dim_Type_Promotion_Out"
+              startId="Package\DFT - Charger Dim_Type_Promotion\CNT - Dim_Type_Promotion.Outputs[Row Count Output 1]" />
+            <path
+              refId="Package\DFT - Charger Dim_Type_Promotion.Paths[SRC - Dim_Type_Promotion_Out]"
+              endId="Package\DFT - Charger Dim_Type_Promotion\CNT - Dim_Type_Promotion.Inputs[Row Count Input 1]"
+              name="SRC - Dim_Type_Promotion_Out"
+              startId="Package\DFT - Charger Dim_Type_Promotion\SRC - Dim_Type_Promotion.Outputs[OLE DB Source Output]" />
+          </paths>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\SQL - Calculs RFM"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DTSID="{4F79FC8D-AAB3-4B7A-9174-781A1110AE33}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="SQL - Calculs RFM"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{F78BC3C4-ECD1-4E4D-A61C-5EBBE472AFAD}"
+          SQLTask:SqlStatementSource="EXEC dbo.usp_Recalculer_RFM_Clients @run_id = ?;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="0"
+            SQLTask:DtsVariableName="User::RunId"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="3"
+            SQLTask:ParameterSize="-1" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\SQL - Charger Fait Promos"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DTSID="{A818A15B-9E4C-4776-A252-C2C83D3DD4AF}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="SQL - Charger Fait Promos"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{F78BC3C4-ECD1-4E4D-A61C-5EBBE472AFAD}"
+          SQLTask:SqlStatementSource="EXEC dbo.usp_Charger_Fait_Promos @run_id = ?;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="0"
+            SQLTask:DtsVariableName="User::RunId"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="3"
+            SQLTask:ParameterSize="-1" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\SQL - Charger Fait Ventes"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DTSID="{351C510B-AE22-4F6E-949C-A08625CDCAE7}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="SQL - Charger Fait Ventes"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{F78BC3C4-ECD1-4E4D-A61C-5EBBE472AFAD}"
+          SQLTask:SqlStatementSource="EXEC dbo.usp_Charger_Fait_Ventes @run_id = ?;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="0"
+            SQLTask:DtsVariableName="User::RunId"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="3"
+            SQLTask:ParameterSize="-1" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\SQL - Cloturer Run"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DTSID="{5E35EE37-2DA5-4F4B-BAD6-E5744F058597}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="SQL - Cloturer Run"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{F78BC3C4-ECD1-4E4D-A61C-5EBBE472AFAD}"
+          SQLTask:SqlStatementSource="EXEC dbo.usp_End_Run @run_id = ?, @statut = 'SUCCES';" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="0"
+            SQLTask:DtsVariableName="User::RunId"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="3"
+            SQLTask:ParameterSize="-1" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\SQL - Demarrer Run"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DTSID="{FC472142-B4A0-4493-AA4E-3AFA1585CD30}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="SQL - Demarrer Run"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{F78BC3C4-ECD1-4E4D-A61C-5EBBE472AFAD}"
+          SQLTask:SqlStatementSource="EXEC dbo.usp_Start_Run @parametres = N'SSIS Pkg_02_Staging_DWH (DataFlow)', @run_id = ? OUTPUT;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="0"
+            SQLTask:DtsVariableName="User::RunId"
+            SQLTask:ParameterDirection="Output"
+            SQLTask:DataType="3"
+            SQLTask:ParameterSize="-1" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\SQL - Reconciliation"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DTSID="{4957460B-4EBA-4643-B3F1-96A9850481AE}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="SQL - Reconciliation"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{F78BC3C4-ECD1-4E4D-A61C-5EBBE472AFAD}"
+          SQLTask:SqlStatementSource="EXEC dbo.usp_Reconciliation_Fin_Run @run_id = ?;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="0"
+            SQLTask:DtsVariableName="User::RunId"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="3"
+            SQLTask:ParameterSize="-1" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\SQL - Tracer Comptages"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DTSID="{2FD88B85-A412-4061-BAF7-03E77D6CB5EE}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="SQL - Tracer Comptages"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{F78BC3C4-ECD1-4E4D-A61C-5EBBE472AFAD}"
+          SQLTask:SqlStatementSource="EXEC dbo.usp_Log_Detail @run_id = ?, @etape = N'CHARGEMENT_DIM_DFT', @table_cible = N'Dim_Produit', @operation = N'OLEDB_FAST_LOAD', @lignes_lues = ?, @lignes_chargees = ?, @lignes_corrigees = 0, @lignes_quarantaine = 0, @lignes_rejetees = 0, @erreurs = 0, @duree_ms = 0, @statut = 'SUCCES', @message = N'Dim_Produit chargee via Data Flow SSIS'; EXEC dbo.usp_Log_Detail @run_id = ?, @etape = N'CHARGEMENT_DIM_DFT', @table_cible = N'Dim_Magasin', @operation = N'OLEDB_FAST_LOAD', @lignes_lues = ?, @lignes_chargees = ?, @lignes_corrigees = 0, @lignes_quarantaine = 0, @lignes_rejetees = 0, @erreurs = 0, @duree_ms = 0, @statut = 'SUCCES', @message = N'Dim_Magasin chargee via Data Flow SSIS'; EXEC dbo.usp_Log_Detail @run_id = ?, @etape = N'CHARGEMENT_DIM_DFT', @table_cible = N'Dim_Client', @operation = N'OLEDB_FAST_LOAD', @lignes_lues = ?, @lignes_chargees = ?, @lignes_corrigees = 0, @lignes_quarantaine = 0, @lignes_rejetees = 0, @erreurs = 0, @duree_ms = 0, @statut = 'SUCCES', @message = N'Dim_Client chargee via Data Flow SSIS'; EXEC dbo.usp_Log_Detail @run_id = ?, @etape = N'CHARGEMENT_DIM_DFT', @table_cible = N'Dim_Campagne', @operation = N'OLEDB_FAST_LOAD', @lignes_lues = ?, @lignes_chargees = ?, @lignes_corrigees = 0, @lignes_quarantaine = 0, @lignes_rejetees = 0, @erreurs = 0, @duree_ms = 0, @statut = 'SUCCES', @message = N'Dim_Campagne chargee via Data Flow SSIS'; EXEC dbo.usp_Log_Detail @run_id = ?, @etape = N'CHARGEMENT_DIM_DFT', @table_cible = N'Dim_Type_Promotion', @operation = N'OLEDB_FAST_LOAD', @lignes_lues = ?, @lignes_chargees = ?, @lignes_corrigees = 0, @lignes_quarantaine = 0, @lignes_rejetees = 0, @erreurs = 0, @duree_ms = 0, @statut = 'SUCCES', @message = N'Dim_Type_Promotion chargee via Data Flow SSIS';" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="0"
+            SQLTask:DtsVariableName="User::RunId"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="3"
+            SQLTask:ParameterSize="-1" />
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="1"
+            SQLTask:DtsVariableName="User::NbDim_Produit"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="3"
+            SQLTask:ParameterSize="-1" />
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="2"
+            SQLTask:DtsVariableName="User::NbDim_Produit"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="3"
+            SQLTask:ParameterSize="-1" />
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="3"
+            SQLTask:DtsVariableName="User::RunId"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="3"
+            SQLTask:ParameterSize="-1" />
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="4"
+            SQLTask:DtsVariableName="User::NbDim_Magasin"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="3"
+            SQLTask:ParameterSize="-1" />
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="5"
+            SQLTask:DtsVariableName="User::NbDim_Magasin"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="3"
+            SQLTask:ParameterSize="-1" />
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="6"
+            SQLTask:DtsVariableName="User::RunId"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="3"
+            SQLTask:ParameterSize="-1" />
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="7"
+            SQLTask:DtsVariableName="User::NbDim_Client"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="3"
+            SQLTask:ParameterSize="-1" />
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="8"
+            SQLTask:DtsVariableName="User::NbDim_Client"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="3"
+            SQLTask:ParameterSize="-1" />
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="9"
+            SQLTask:DtsVariableName="User::RunId"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="3"
+            SQLTask:ParameterSize="-1" />
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="10"
+            SQLTask:DtsVariableName="User::NbDim_Campagne"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="3"
+            SQLTask:ParameterSize="-1" />
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="11"
+            SQLTask:DtsVariableName="User::NbDim_Campagne"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="3"
+            SQLTask:ParameterSize="-1" />
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="12"
+            SQLTask:DtsVariableName="User::RunId"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="3"
+            SQLTask:ParameterSize="-1" />
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="13"
+            SQLTask:DtsVariableName="User::NbDim_Type_Promotion"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="3"
+            SQLTask:ParameterSize="-1" />
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="14"
+            SQLTask:DtsVariableName="User::NbDim_Type_Promotion"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="3"
+            SQLTask:ParameterSize="-1" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\SQL - Vider DWH"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DTSID="{C5AE630A-9311-434F-9F9B-3955C4E28725}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="SQL - Vider DWH"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{F78BC3C4-ECD1-4E4D-A61C-5EBBE472AFAD}"
+          SQLTask:SqlStatementSource="EXEC dbo.usp_Vider_DWH @run_id = ?, @autoriser_reinit = ?;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="0"
+            SQLTask:DtsVariableName="User::RunId"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="3"
+            SQLTask:ParameterSize="-1" />
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="1"
+            SQLTask:DtsVariableName="$Package::AutoriserReinit"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="3"
+            SQLTask:ParameterSize="-1" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+  </DTS:Executables>
+  <DTS:PrecedenceConstraints>
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[C1]"
+      DTS:CreationName=""
+      DTS:DTSID="{E63D6154-DE87-497E-A923-B22C59C9B197}"
+      DTS:From="Package\SQL - Demarrer Run"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="C1"
+      DTS:To="Package\SQL - Vider DWH" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[C10]"
+      DTS:CreationName=""
+      DTS:DTSID="{8B62BFA5-AD46-49F5-AAFB-31BA83F19393}"
+      DTS:From="Package\SQL - Calculs RFM"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="C10"
+      DTS:To="Package\SQL - Reconciliation" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[C11]"
+      DTS:CreationName=""
+      DTS:DTSID="{5ABB2A9A-0A1C-45F1-A6CC-8126F003284C}"
+      DTS:From="Package\SQL - Reconciliation"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="C11"
+      DTS:To="Package\SQL - Tracer Comptages" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[C12]"
+      DTS:CreationName=""
+      DTS:DTSID="{63233A8C-82F8-4EEF-984A-9A64F419D134}"
+      DTS:From="Package\SQL - Tracer Comptages"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="C12"
+      DTS:To="Package\SQL - Cloturer Run" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[C2]"
+      DTS:CreationName=""
+      DTS:DTSID="{94118BF8-FF6F-492B-9883-49860A344DFB}"
+      DTS:From="Package\SQL - Vider DWH"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="C2"
+      DTS:To="Package\DFT - Charger Dim_Produit" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[C3]"
+      DTS:CreationName=""
+      DTS:DTSID="{DC83F45D-68FD-4125-AC08-934E26EA2260}"
+      DTS:From="Package\DFT - Charger Dim_Produit"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="C3"
+      DTS:To="Package\DFT - Charger Dim_Magasin" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[C4]"
+      DTS:CreationName=""
+      DTS:DTSID="{A8C2DE4A-7D61-48CF-8E90-A366C032A68F}"
+      DTS:From="Package\DFT - Charger Dim_Magasin"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="C4"
+      DTS:To="Package\DFT - Charger Dim_Client" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[C5]"
+      DTS:CreationName=""
+      DTS:DTSID="{C3D24A74-2165-432E-A0E7-4BF69047623C}"
+      DTS:From="Package\DFT - Charger Dim_Client"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="C5"
+      DTS:To="Package\DFT - Charger Dim_Campagne" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[C6]"
+      DTS:CreationName=""
+      DTS:DTSID="{A71C322A-F61A-4C41-9FC6-074AA7F17FFC}"
+      DTS:From="Package\DFT - Charger Dim_Campagne"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="C6"
+      DTS:To="Package\DFT - Charger Dim_Type_Promotion" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[C7]"
+      DTS:CreationName=""
+      DTS:DTSID="{F0A53012-B223-44EA-8176-964258DE3E6D}"
+      DTS:From="Package\DFT - Charger Dim_Type_Promotion"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="C7"
+      DTS:To="Package\SQL - Charger Fait Ventes" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[C8]"
+      DTS:CreationName=""
+      DTS:DTSID="{10441719-DEAC-4909-AC0F-85748B330544}"
+      DTS:From="Package\SQL - Charger Fait Ventes"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="C8"
+      DTS:To="Package\SQL - Charger Fait Promos" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[C9]"
+      DTS:CreationName=""
+      DTS:DTSID="{407802BE-88D6-4EA8-817E-607BF94DC579}"
+      DTS:From="Package\SQL - Charger Fait Promos"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="C9"
+      DTS:To="Package\SQL - Calculs RFM" />
+  </DTS:PrecedenceConstraints>
+  <DTS:EventHandlers>
+    <DTS:EventHandler
+      DTS:refId="Package.EventHandlers[OnError]"
+      DTS:CreationName="OnError"
+      DTS:DTSID="{2045C419-22A0-4254-BD33-2062962CF615}"
+      DTS:EventID="0"
+      DTS:EventName="OnError"
+      DTS:LocaleID="-1">
+      <DTS:Variables>
+        <DTS:Variable
+          DTS:CreationName=""
+          DTS:Description="Propriété de propagation de l'événement"
+          DTS:DTSID="{E190795E-55A5-43C1-A0DE-A97678010441}"
+          DTS:IncludeInDebugDump="6789"
+          DTS:Namespace="System"
+          DTS:ObjectName="Propagate">
+          <DTS:VariableValue
+            DTS:DataType="11">-1</DTS:VariableValue>
+        </DTS:Variable>
+      </DTS:Variables>
+      <DTS:Executables>
+        <DTS:Executable
+          DTS:refId="Package.EventHandlers[OnError]\SQL - Journaliser Echec"
+          DTS:CreationName="Microsoft.ExecuteSQLTask"
+          DTS:DTSID="{65E9464B-4846-4E84-B7F3-0CCCD3BD321D}"
+          DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+          DTS:LocaleID="-1"
+          DTS:ObjectName="SQL - Journaliser Echec">
+          <DTS:Variables />
+          <DTS:ObjectData>
+            <SQLTask:SqlTaskData
+              SQLTask:Connection="{F78BC3C4-ECD1-4E4D-A61C-5EBBE472AFAD}"
+              SQLTask:SqlStatementSource="IF ? &gt; 0 EXEC dbo.usp_End_Run @run_id = ?, @statut = 'ECHEC', @message_erreur = ?;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+              <SQLTask:ParameterBinding
+                SQLTask:ParameterName="0"
+                SQLTask:DtsVariableName="User::RunId"
+                SQLTask:ParameterDirection="Input"
+                SQLTask:DataType="3"
+                SQLTask:ParameterSize="-1" />
+              <SQLTask:ParameterBinding
+                SQLTask:ParameterName="1"
+                SQLTask:DtsVariableName="User::RunId"
+                SQLTask:ParameterDirection="Input"
+                SQLTask:DataType="3"
+                SQLTask:ParameterSize="-1" />
+              <SQLTask:ParameterBinding
+                SQLTask:ParameterName="2"
+                SQLTask:DtsVariableName="System::ErrorDescription"
+                SQLTask:ParameterDirection="Input"
+                SQLTask:DataType="130"
+                SQLTask:ParameterSize="-1" />
+            </SQLTask:SqlTaskData>
+          </DTS:ObjectData>
+        </DTS:Executable>
+      </DTS:Executables>
+    </DTS:EventHandler>
+  </DTS:EventHandlers>
+</DTS:Executable>
