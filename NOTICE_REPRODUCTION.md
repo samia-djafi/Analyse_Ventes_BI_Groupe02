@@ -1,10 +1,10 @@
-# Notice de reproduction — Phase A (`Gr02_Ventes_OLTP`)
+# Notice de reproduction - Phase A (`Gr02_Ventes_OLTP`)
 
-Ce guide décrit la procédure complète pour reconstruire à l'identique la base `Gr02_Ventes_OLTP` à partir de zéro.
+Ce guide décrit la procédure complète pour reconstruire à l'identique l'ensemble du projet BI 02 (Phases A à D) à partir de zéro.
 
 ## 1. Vérification de l'environnement
-1. Vérifier que SQL Server (`localhost`) est démarré et accessible avec l'authentification Windows.
-2. Installer les dépendances Python depuis la racine du projet :
+1. Vérifier que SQL Server (`localhost`) est démarré et accessible avec l'authentification Windows (`SSPI`).
+2. Installer les dépendances Python depuis la racine du projet (`requirements.txt` : `pandas==3.1.0`, `numpy==2.5.4`, `pyodbc==5.5.0`) :
    ```powershell
    pip install -r requirements.txt
    ```
@@ -15,94 +15,110 @@ Ce guide décrit la procédure complète pour reconstruire à l'identique la bas
    Empreinte attendue (`00_sources/campagnes_promotionnelles_externes.csv.sha256`) :
    `bf4bfd403d0a9aa25286b3a23988cb7dad470ed40c6e7d15a8f89ff40dce79d4`
 
-## 2. Création du schéma OLTP dans SSMS
-1. Ouvrir `Phase_A_OLTP/01_creation_oltp.sql` dans SSMS et l'exécuter (`F5`).
+## 2. Création du schéma OLTP
+1. Exécuter `Phase_A_OLTP/01_creation_oltp.sql` (SSMS `F5` ou `sqlcmd -S localhost -E -C -f 65001 -b -i Phase_A_OLTP\01_creation_oltp.sql`).
 2. Vérifier le résultat affiché : `Tables = 7`, `Clés étrangères = 6`, `Contraintes CHECK = 8`, `Index non-clustered = 5`.
 
 ## 3. Validation des contraintes (optionnel, sur base vierge uniquement)
 1. Ouvrir `Phase_A_OLTP/02_tests_contraintes.sql` dans SSMS et l'exécuter (`F5`).
-2. Vérifier que les 11 tests négatifs affichent `[OK - REFUSÉ par ...]` et que la transaction est annulée (`ROLLBACK`) avec `prochain id = 1`.
+2. Vérifier que les `11` tests négatifs affichent `[OK - REFUSÉ par ...]` et que la transaction est annulée (`ROLLBACK`) avec `prochain id = 1`.
    *(Ne pas exécuter ce script sur une base déjà alimentée.)*
 
 ## 4. Alimentation reproductible de `Gr02_Ventes_OLTP`
 1. Vérifier `00_config/simulation_config.json` (`"seed": 202602`, `"server": "localhost"`, `"driver": "ODBC Driver 18 for SQL Server"`).
 2. Exécuter depuis la racine du projet :
    ```powershell
-   python Phase_A_OLTP/03_simulation_oltp.py
+   python Phase_A_OLTP/03_simulation_et_alimentation_oltp.py
    ```
-3. Vérifier dans `logs/simulation_oltp.log` :
+3. Vérifier dans la sortie console :
    `SUCCÈS | Tickets=84830 | Lignes=300429 | Moyenne lignes/(PRD,MAG,J)=2.31`
-
-## 5. Restauration rapide alternative (via `.bak`)
-Si `backups/Gr02_Ventes_OLTP_final.bak` est disponible localement, la base peut être restaurée directement via SSMS (`RESTORE DATABASE Gr02_Ventes_OLTP FROM DISK = ...`).
+4. *(Optionnel)* Exécuter `Phase_A_OLTP/04_controles_oltp.sql` en lecture seule pour vérifier les volumétries (`CA TTC = 522 778 503,50 DA`, `601 272` unités), l'absence d'anomalies (`RG9/RG11/RG13/RG14 = 0`) et les empreintes `CHECKSUM_AGG`.
 
 ---
 
-# Notice de reproduction — Phase B (`Gr02_Ventes_DWH`)
+# Notice de reproduction - Phase B (`Gr02_Ventes_DWH`)
 
-## 6. Prérequis spécifiques pour `05_creation_dwh.sql`
-Le script `Phase_B_Entrepot/05_creation_dwh.sql` peuple `Dim_Date` en lisant directement `00_config/simulation_config.json` via `OPENROWSET(BULK ...)`.
-1. **Variable de chemin :** adapter `@chemin_config` en section 7 de `Phase_B_Entrepot/05_creation_dwh.sql` avec le chemin local du dépôt (exemple générique par défaut : `N'C:\chemin\vers\projet\00_config\simulation_config.json'`).
-2. **Droits requis :**
-   - Droit de lecture NTFS pour le compte de service SQL Server (`NT SERVICE\MSSQLSERVER` ou équivalent) sur `00_config\simulation_config.json`.
-   - Permission SQL Server `ADMINISTER BULK OPERATIONS` (incluse dans les rôles `bulkadmin` ou `sysadmin`).
-
-## 7. Création et validation de `Gr02_Ventes_DWH`
-1. Consulter `Phase_B_Entrepot/doc_conception_entrepot.md`, puis exécuter `Phase_B_Entrepot/05_creation_dwh.sql` (SSMS `F5` ou `sqlcmd -S localhost -E -C -b -i Phase_B_Entrepot\05_creation_dwh.sql`).
-   - Vérifier : `Tables = 8`, `FK = 9`, `UNIQUE = 8`, `CHECK = 12`, `Index non-clustered = 13`, `Dim_Date = 182` (181 jours + `-1`), et `1` membre `-1` dans chaque autre dimension (preuve archivée dans `Phase_B_Entrepot/preuve_structure_dwh.txt`).
+## 5. Création et validation de `Gr02_Ventes_DWH`
+1. Consulter `Phase_B_Entrepot/doc_Phase_B_Entrepot.md`, puis exécuter `Phase_B_Entrepot/05_creation_dwh.sql` (SSMS `F5` ou `sqlcmd -S localhost -E -C -f 65001 -b -i Phase_B_Entrepot\05_creation_dwh.sql`). Le script est entièrement autonome (aucun fichier externe ni chemin en dur).
+   - Vérifier : `Tables = 8`, `FK = 9`, `UNIQUE = 8`, `CHECK = 12`, `Index non-clustered = 13`, `Dim_Date = 182` (181 jours + `-1`), et `1` membre `-1` dans chaque autre dimension.
    - *(Garde-fou : si un fait contient déjà des lignes, le script refuse `DROP/CREATE` sauf si `@autoriser_reinit = 1`.)*
-2. Exécuter `Phase_B_Entrepot/06_tests_dwh.sql` (sur base vierge ou dans sa transaction `ROLLBACK` ; preuve archivée dans `Phase_B_Entrepot/preuve_tests_dwh.txt` avec `OK = 36 | KO = 0`).
+2. Exécuter `Phase_B_Entrepot/06_tests_dwh.sql` (`OK = 37 | KO = 0`, transaction annulée via `ROLLBACK`).
 3. Ré-exécuter `Phase_B_Entrepot/05_creation_dwh.sql` pour remettre les compteurs `IDENTITY` à zéro avant l'ETL (Phase C).
 
 ---
 
-# Notice de reproduction — Phase C (`Gr02_Ventes_Staging` -> `Gr02_Ventes_ODS` -> `Gr02_Ventes_DWH`, SSIS)
+# Notice de reproduction - Phase C (`Gr02_Ventes_Staging` -> `Gr02_Ventes_DWH`)
 
-## 8. Création et validation de `Gr02_Ventes_Staging`, `Gr02_Ventes_ODS` et des procédures SSIS
-1. Exécuter les scripts DDL et procédures depuis la racine du projet :
+## 6. Prérequis Phase C
+- **SQL Server** : 2012+ (testé sur SQL Server 2025, niveau de compatibilité >= 110 pour `THROW`), authentification Windows (`SSPI`).
+- **Outils CLI & Pilotes** : `sqlcmd`, PowerShell 5.1+, pilote **Microsoft OLE DB Driver 19 for SQL Server (`MSOLEDBSQL19.1`)** avec `Trust Server Certificate = True`.
+- **Visual Studio (pour les Data Flows SSIS)** : Visual Studio + extension *SQL Server Integration Services Projects* (`Phase_C_ETL/Gr02_Projet_SSIS/Gr02_Projet_SSIS.slnx`).
+  *(Note : sur un poste sans service Integration Services autonome, `dtexec` retourne `0xC000F427` sur les Data Flows ; utilisez `-Mode Sql` en ligne de commande ou **`F5` dans Visual Studio** pour les Data Flows.)*
+
+## 7. Exécution complète en mode SQL (chemin principal, sans droits NTFS serveur)
+1. Copier `Phase_C_ETL/config.example.ps1` vers `Phase_C_ETL/config.local.ps1` (ignoré par Git) et ajuster `ServeurSQL` si besoin (`localhost` par défaut).
+2. Depuis la racine du projet (fonctionne même dans un dossier contenant des espaces) :
    ```powershell
-   sqlcmd -S localhost -E -C -b -i Phase_C_ETL\01_creation_staging_ssis.sql
-   sqlcmd -S localhost -E -C -b -i Phase_C_ETL\02_creation_ods.sql
-   sqlcmd -S localhost -E -C -b -i Phase_C_ETL\06_procedures_extraction_ssis.sql
-   sqlcmd -S localhost -E -C -b -i Phase_C_ETL\07_procedures_qualite_ods_ssis.sql
-   sqlcmd -S localhost -E -C -b -i Phase_C_ETL\08_procedures_dwh_ssis.sql
+   .\Phase_C_ETL\Executer_ETL_Phase_C.ps1 -Mode Sql -DeploySchema -RunTests
    ```
-   - Crée `Gr02_Ventes_Staging` (`12` tables, `12` PK, `7` index) et `Gr02_Ventes_ODS` (`8` tables au grain opérationnel, sans `sk_*`, `8` FK, `6` `UNIQUE`, `10` `CHECK`, `3` index).
-   - *(Garde-fous : si une table contient déjà des lignes, les scripts refusent `DROP/CREATE` sauf si `@autoriser_reinit = 1`.)*
-2. Valider la structure (aucune donnée chargée) :
+   - Déploie `07_creation_staging.sql`, `08_procedures_extraction.sql`, `09_procedures_qualite.sql`, `10_procedures_dimensions.sql`, `11_procedures_faits.sql` et `14_chargement_incremental.sql`.
+   - Extrait l'OLTP vers `brut_oltp_*` et lit le CSV côté client via `SqlBulkCopy` (UTF-8, sans `BULK INSERT` serveur).
+   - Applique `R01..R12`, charge `Gr02_Ventes_DWH`, recalcule le RFM, exécute la réconciliation et valide les `7` tests assertifs de `13_tests_assertifs_etl.sql`.
+   - *(Option test isolé sans toucher aux bases réelles : ajouter `-SuffixeTest "_TEST"`.)*
+
+- **Résultats attendus (chargement initial) :**
+  - **CSV (`100` lignes)** : `89` chargées (`86 VALIDE_BRUT` + `3 CORRIGEE_ETL`), `5` quarantaine (lignes `23, 24, 35, 49, 71`), `6` rejetées (lignes `11, 18, 30, 55, 77, 92`).
+  - **DWH** : `Dim_Date=182`, `Dim_Produit=61`, `Dim_Magasin=13`, `Dim_Client=4 001` (`1 465 / 1 405 / 1 068 / 62 / 1`), `Dim_Campagne=10`, `Dim_Type_Promotion=5`, `Fait_Ventes=300 429` (`522 778 503,50 DA`, `601 272` unités), `Fait_Applications_Promo=89`.
+  - **Empreintes `CHECKSUM_AGG(BINARY_CHECKSUM(*))`** : `Dim_Campagne -1560979694`, `Dim_Client 259150078`, `Dim_Date -691017632`, `Dim_Magasin -947352494`, `Dim_Produit -924208626`, `Dim_Type_Promotion 2123183887`, `Fait_Applications_Promo -30380297`, `Fait_Ventes -2030231577`.
+
+3. *(Approfondissement facultatif — Chargement incrémental)* Après un chargement initial réussi, pour injecter le lot delta (`00_sources/campagnes_promo_delta.csv`, `10` lignes `PRO-101..PRO-110`) sans vider le DWH :
    ```powershell
-   sqlcmd -S localhost -E -C -b -i Phase_C_ETL\04_tests_staging_ods_ssis.sql
-   sqlcmd -S localhost -E -C -b -i Phase_C_ETL\05_tests_dwh_ssis.sql
+   .\Phase_C_ETL\Executer_ETL_Phase_C.ps1 -Mode Sql -Incremental
    ```
-   - Attendu : `OK = 10 | KO = 0` (`Staging` & `ODS`) et `OK = 37 | KO = 0` (`Gr02_Ventes_DWH`).
+   *(Ne pas relancer `-RunTests` après `-Incremental` : `13_tests_assertifs_etl.sql` vérifie les compteurs stricts du chargement initial `100` / `89`.)*
 
-## 9. Exécution complète en un seul exécutable (`00_Master_ETL.dtsx` / `Executer_Phase_C_SSIS.bat`)
-Règle stricte des paramètres CSV : **`CheminCSV = donnees ; CheminCSV_Sha256 = verification seulement`** (le `.sha256` n'est jamais une source de données).
+## 8. Exécution des packages SSIS dans Visual Studio (`F5`) ou via `dtexec`
+Consulter `Phase_C_ETL/doc_Phase_C.md` pour le détail de l'architecture SSIS (`Phase_C_ETL/Gr02_Projet_SSIS/Gr02_Projet_SSIS.slnx`).
+1. Exécuter `Pkg_01_Sources_Staging.dtsx` puis `Pkg_02_Staging_DWH.dtsx` (via `F5` dans Visual Studio après déploiement des scripts `07..11` et `14`, ou via `.\Phase_C_ETL\Executer_ETL_Phase_C.ps1 -Mode Ssis` si le runtime SSIS autonome est installé).
+   *(Note : dans `Project.params`, `CheminCSV` vaut `00_sources\campagnes_promotionnelles_externes.csv` ; sous Visual Studio, ajuster si besoin le chemin absolu ou le répertoire de travail si `Pkg_01` est lancé manuellement par `F5`.)*
+2. *(Optionnel)* `Pkg_03_Incremental_DWH.dtsx` (ou `-Mode Ssis -Incremental`) exécute le chargement incrémental sur `00_sources/campagnes_promo_delta.csv`.
 
-Depuis la racine du projet (sans ouvrir Visual Studio) :
-```powershell
-.\Phase_C_ETL\Executer_Phase_C_SSIS.bat
-```
-Ou directement via `dtexec` :
-```powershell
-dtexec /F "Phase_C_ETL\ssis\00_Master_ETL.dtsx" ^
-  /SET "\Package.Variables[$Package::AutoriserReinitDWH];1" ^
-  /SET "\Package.Variables[$Package::CheminCSV];d:\BI Projet\00_sources\campagnes_promotionnelles_externes.csv" ^
-  /SET "\Package.Variables[$Package::CheminCSV_Sha256];d:\BI Projet\00_sources\campagnes_promotionnelles_externes.csv.sha256"
-```
-- **Résultats attendus (un seul package, 5 *Sequence Containers*) :**
-  - `SEQ_01_Extraction_Staging` : SHA-256 CSV vérifié, `389 341` lignes OLTP + `100` lignes CSV extraites brut (`num_ligne_csv = 2..101`).
-  - `SEQ_02_Qualite_Staging` : `18` contrôles OLTP = `0`, CSV `100 = 89` (`stg_csv_valide`) + `5` (`etl_quarantaine`) + `6` (`etl_rejets`).
-  - `SEQ_03_Chargement_ODS` : `Gr02_Ventes_ODS` chargée (`84 830` tickets dont `29 588` anonymes, `300 429` lignes, `89` promos).
-  - `SEQ_04_Chargement_Dimensions` : `Dim_Produit=61`, `Dim_Magasin=13`, `Dim_Client=4 001`, `Dim_Campagne=10`, `Dim_Type_Promotion=5`, `Dim_Date=182` intacte.
-  - `SEQ_05_Chargement_Faits` : `Fait_Ventes=300 429` (`522 778 503,50 DA`, `601 272` unités), `Fait_Applications_Promo=89`, `Dim_Client` recalculé (`1 465 / 1 405 / 1 068 / 62 / 1`), empreintes `CHECKSUM_AGG` `-2030231577` et `-30380297`.
+---
 
-## 10. Exploitation décisionnelle — Calcul reproductible du bootstrap KPI 1 (Phase D3)
-Le script `Phase_D_Exploitation/02_bootstrap_kpi.py` calcule les intervalles de confiance à 95 % (méthode percentile, `B = 2 000` tirages avec remise au niveau des applications, graine fixe `SEED = 202602`) et stocke les résultats dans la table `rpt.Lift_Bootstrap_IC` de `Gr02_Ventes_DWH` (sans modifier les tables `dbo.*`).
+# Notice de reproduction - Phase D (`Gr02_Ventes_DWH`, Cube SSAS, MDX & Power BI)
 
-- **Dépendances Python :** `numpy==2.5.4`, `pyodbc==5.5.0` (déjà listées dans `requirements.txt`), pilote `ODBC Driver 18 for SQL Server`, authentification Windows.
-- **Lancement rejouable depuis la racine du projet :**
-  ```powershell
-  python Phase_D_Exploitation/02_bootstrap_kpi.py --server localhost --database Gr02_Ventes_DWH
-  ```
-- **Contrôle attendu :** `12` scénarios insérés dans `rpt.Lift_Bootstrap_IC` (`VALIDE_BRUT` / `AVEC_CORRIGEE_ETL` × `HORS_EVENEMENT` / `TOUTES_APPLICATIONS` × `[J, J]` / `[J, J+2]` / `[J, J+7]`), identiques à ceux consignés dans `Phase_D_Exploitation/preuve_kpi.txt`.
+## 9. Requêtes SQL analytiques et KPI (lecture seule)
+Consulter `Phase_D_Exploitation/doc_Phase_D_Exploitation.md` pour la synthèse complète des résultats.
+1. Exécuter les `5` requêtes analytiques sur `Gr02_Ventes_DWH` :
+   ```powershell
+   sqlcmd -S localhost -E -C -f 65001 -b -i Phase_D_Exploitation\15_requetes_analytiques.sql
+   ```
+2. Exécuter les `4` KPI principaux (+ tests de sensibilité, recouvrement, placebo et taux de remise globale) :
+   ```powershell
+   sqlcmd -S localhost -E -C -f 65001 -b -i Phase_D_Exploitation\16_kpi_exploitation.sql
+   ```
+
+## 10. Déploiement et validation du Cube OLAP SSAS (`Gr02_Ventes_Cube`)
+- **Prérequis SSAS :**
+  - Instance **SQL Server Analysis Services (SSAS Multidimensional)** démarrée sur `localhost`.
+  - Le compte de service SSAS doit disposer des droits de lecture (`db_datareader`) sur `Gr02_Ventes_DWH` (`ImpersonateServiceAccount`, fournisseur `MSOLEDBSQL`).
+  - Assemblages AMO présents dans `C:\Program Files\Microsoft SQL Server\170\DTS\Binn` (SQL Server 2025) pour `17_deploiement_cube_ssas.ps1`, et `Microsoft.AnalysisServices.AdomdClient.dll` présent dans `C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\SSAS` pour `19_verifier_cube_mdx.ps1`.
+1. Déployer et traiter (`ProcessFull`) le cube `Cube_Gr02_Ventes` (base `Gr02_Ventes_Cube`) depuis la racine du projet :
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File "Phase_D_Exploitation\17_deploiement_cube_ssas.ps1"
+   ```
+   *(Le projet Visual Studio SSAS équivalent est disponible dans `Phase_D_Exploitation/Gr02_Ventes_Cube/Gr02_Ventes_Cube.slnx`.)*
+2. Vérifier le cube en MDX automatiquement (`3` requêtes de contrôle) :
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File "Phase_D_Exploitation\19_verifier_cube_mdx.ps1"
+   ```
+   - Contrôle attendu : `[OK] Validation MDX terminee avec succes.` (`Montant TTC = 522 778 503,50`, `Quantite = 601 272`, `Nombre d applications promo = 89`, `Budget Promo DA = 335 640`).
+3. *(Optionnel)* Exécuter les `9` requêtes MDX de `Phase_D_Exploitation/18_requetes_mdx.mdx` une par une dans SSMS (connexion **Analysis Services** sur `localhost`, base `Gr02_Ventes_Cube`).
+
+## 11. Tableau de bord Power BI Desktop
+1. Ouvrir `Phase_D_Exploitation/20_TableauDeBord_Gr02.pbix` dans **Power BI Desktop**.
+2. Le rapport est connecté en **Connexion directe (`Connect live`)** sur `localhost` → base `Gr02_Ventes_Cube` → cube `Cube_Gr02_Ventes`.
+3. **Ordre impératif de mise à jour :**
+   1. Phase C ETL (`Executer_ETL_Phase_C.ps1 -Mode Sql`)
+   2. Traitement du cube SSAS (`17_deploiement_cube_ssas.ps1`)
+   3. **Actualiser** dans Power BI Desktop.
