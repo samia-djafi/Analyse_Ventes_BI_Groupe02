@@ -18,9 +18,6 @@ import pyodbc
 BASE_DIR = Path(__file__).resolve().parent.parent
 CONFIG_PATH = BASE_DIR / "00_config" / "simulation_config.json"
 CSV_PATH = BASE_DIR / "00_sources" / "campagnes_promotionnelles_externes.csv"
-LOG_DIR = BASE_DIR / "logs"
-LOG_DIR.mkdir(parents=True, exist_ok=True)
-LOG_PATH = LOG_DIR / "simulation_oltp.log"
 
 
 def setup_logger() -> logging.Logger:
@@ -28,11 +25,8 @@ def setup_logger() -> logging.Logger:
     logger.setLevel(logging.INFO)
     logger.handlers.clear()
     fmt = logging.Formatter("%(asctime)s | %(levelname)s | %(message)s")
-    fh = logging.FileHandler(LOG_PATH, mode="w", encoding="utf-8")
-    fh.setFormatter(fmt)
     sh = logging.StreamHandler()
     sh.setFormatter(fmt)
-    logger.addHandler(fh)
     logger.addHandler(sh)
     return logger
 
