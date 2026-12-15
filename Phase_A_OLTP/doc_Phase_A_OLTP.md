@@ -6,7 +6,7 @@ Concevoir, implémenter et alimenter de manière reproductible la base opératio
 ## 2. Travail réalisé
 - Formalisation des règles de gestion, du MCD (6 entités + association `CONTIENT`) et du MLD (7 tables en 3FN).
 - Implémentation idempotente du schéma SQL Server et validation transactionnelle des contraintes.
-- Simulation déterministe des ventes (`SEED = 202602`) avec saisonnalité et hypothèse promotionnelle documentée (CSV lu en lecture seule, jamais copié dans l'OLTP).
+- Simulation déterministe des ventes (`SEED = 202602`) avec saisonnalités et hypothèse promotionnelle documentée (CSV lu en lecture seule, jamais copié dans l'OLTP).
 
 ## 3. Résultats clés
 - **Référentiels :** `4` zones, `12` magasins (`MAG-001`..`MAG-012`), `6` catégories, `60` produits (`PRD-001`..`PRD-060`), `4 000` clients identifiés.
