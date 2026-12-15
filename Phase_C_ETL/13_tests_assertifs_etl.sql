@@ -12,27 +12,53 @@ SET QUOTED_IDENTIFIER ON;
 GO
 
 DECLARE @err NVARCHAR(500);
+DECLARE @nb_oltp INT = (SELECT COUNT(*) FROM Gr02_Ventes_OLTP.dbo.LigneVente);
+DECLARE @nb_dwh  INT = (SELECT COUNT(*) FROM Gr02_Ventes_DWH.dbo.Fait_Ventes);
+DECLARE @wm_code NVARCHAR(100) = (
+    SELECT dernier_code FROM Gr02_Ventes_Staging.dbo.etl_watermark WHERE source_nom = N'CSV_CAMPAGNES_PROMO'
+);
+DECLARE @est_incremental BIT = CASE WHEN @wm_code IS NOT NULL AND @wm_code > N'PRO-100' THEN 1 ELSE 0 END;
 
--- TEST 1 : Comptages OLTP == Staging brut == Staging propre == DWH
-IF (SELECT COUNT(*) FROM Gr02_Ventes_OLTP.dbo.LigneVente) <> (SELECT COUNT(*) FROM Gr02_Ventes_Staging.dbo.brut_oltp_LigneVente)
-   OR (SELECT COUNT(*) FROM Gr02_Ventes_Staging.dbo.propre_LigneVente) <> (SELECT COUNT(*) FROM Gr02_Ventes_DWH.dbo.Fait_Ventes)
-   OR (SELECT COUNT(*) FROM Gr02_Ventes_DWH.dbo.Fait_Ventes) <> 300429
+-- TEST 1 : Comptages OLTP == Staging brut == Staging propre == DWH (dynamique)
+IF @nb_oltp = 0
+   OR @nb_oltp <> (SELECT COUNT(*) FROM Gr02_Ventes_Staging.dbo.brut_oltp_LigneVente)
+   OR (SELECT COUNT(*) FROM Gr02_Ventes_Staging.dbo.propre_LigneVente) <> @nb_dwh
+   OR @nb_oltp <> @nb_dwh
 BEGIN
-    SET @err = N'[ECHEC TEST 1] Comptage Fait_Ventes != 300429 ou ecart OLTP/Staging/DWH.';
+    SET @err = CONCAT(N'[ECHEC TEST 1] Ecart OLTP/Staging/DWH (OLTP=', @nb_oltp, N', DWH=', @nb_dwh, N').');
     THROW 52001, @err, 1;
 END;
-PRINT N'[PASS TEST 1] Comptages Ventes OLTP = Brut = Propre = DWH (300 429).';
+PRINT CONCAT(N'[PASS TEST 1] Comptages Ventes OLTP = Brut = Propre = DWH (', @nb_dwh, N').');
 
-IF (SELECT COUNT(*) FROM Gr02_Ventes_Staging.dbo.brut_csv_campagnes_promo) <> 100
-   OR (SELECT COUNT(*) FROM Gr02_Ventes_Staging.dbo.propre_campagnes_promo) <> 89
-   OR (SELECT COUNT(*) FROM Gr02_Ventes_DWH.dbo.Fait_Applications_Promo) <> 89
-   OR (SELECT COUNT(*) FROM Gr02_Ventes_Staging.dbo.rejet_anomalies WHERE source_nom = N'CSV_PROMO' AND action = 'QUARANTAINE') <> 5
-   OR (SELECT COUNT(*) FROM Gr02_Ventes_Staging.dbo.rejet_anomalies WHERE source_nom = N'CSV_PROMO' AND action = 'REJETER') <> 6
+-- TEST 2 : Bilan CSV dynamique (initial ou post-incremental selon etl_details & etl_watermark)
+DECLARE @last_csv_run INT = (
+    SELECT TOP (1) run_id
+    FROM Gr02_Ventes_Staging.dbo.etl_details
+    WHERE etape = N'QUALITE_CSV' AND statut = 'SUCCES'
+    ORDER BY detail_id DESC
+);
+DECLARE @csv_lues   INT = (SELECT COUNT(*) FROM Gr02_Ventes_Staging.dbo.brut_csv_campagnes_promo);
+DECLARE @csv_propre INT = (SELECT COUNT(*) FROM Gr02_Ventes_Staging.dbo.propre_campagnes_promo);
+DECLARE @csv_quar   INT = (SELECT COUNT(*) FROM Gr02_Ventes_Staging.dbo.rejet_anomalies WHERE source_nom = N'CSV_PROMO' AND action = 'QUARANTAINE' AND (@last_csv_run IS NULL OR run_id = @last_csv_run));
+DECLARE @csv_rej    INT = (SELECT COUNT(*) FROM Gr02_Ventes_Staging.dbo.rejet_anomalies WHERE source_nom = N'CSV_PROMO' AND action = 'REJETER'     AND (@last_csv_run IS NULL OR run_id = @last_csv_run));
+DECLARE @dwh_promos INT = (SELECT COUNT(*) FROM Gr02_Ventes_DWH.dbo.Fait_Applications_Promo);
+
+IF @csv_lues = 0
+   OR @csv_lues <> (@csv_propre + @csv_quar + @csv_rej)
+   OR (@est_incremental = 0 AND @dwh_promos <> @csv_propre)
+   OR (@est_incremental = 1 AND @dwh_promos < @csv_propre)
 BEGIN
-    SET @err = N'[ECHEC TEST 2] Bilan CSV != 100 (89 + 5 + 6).';
+    SET @err = CONCAT(
+        N'[ECHEC TEST 2] Bilan CSV incoherent (lues=', @csv_lues,
+        N', propre=', @csv_propre, N', quar=', @csv_quar, N', rej=', @csv_rej,
+        N', DWH=', @dwh_promos, N', incremental=', @est_incremental, N').'
+    );
     THROW 52002, @err, 1;
 END;
-PRINT N'[PASS TEST 2] Bilan CSV exact : 100 = 89 chargees (86+3) + 5 quarantaine + 6 rejetees.';
+PRINT CONCAT(
+    N'[PASS TEST 2] Bilan CSV exact (mode=', CASE WHEN @est_incremental = 1 THEN N'INCREMENTAL' ELSE N'COMPLET' END,
+    N') : ', @csv_lues, N' = ', @csv_propre, N' propres + ', @csv_quar, N' quar + ', @csv_rej, N' rej | DWH=', @dwh_promos, N'.'
+);
 
 -- TEST 3 : Absence de doublons sur chaque cle metier des 6 dimensions et sur chaque grain des 2 faits
 IF EXISTS (SELECT code_produit FROM Gr02_Ventes_DWH.dbo.Dim_Produit GROUP BY code_produit HAVING COUNT(*) > 1)
