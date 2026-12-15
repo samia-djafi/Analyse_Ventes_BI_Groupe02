@@ -73,6 +73,29 @@ BEGIN
             WHERE fp.ref_application = cp.ref_application
         );
 
+        -- Upsert incremental des dimensions specifiques promo (Dim_Campagne, Dim_Type_Promotion)
+        INSERT INTO Gr02_Ventes_DWH.dbo.Dim_Campagne (code_campagne, libelle_campagne)
+        SELECT DISTINCT
+            cp.code_campagne,
+            CONCAT(N'Campagne ', cp.code_campagne)
+        FROM dbo.propre_campagnes_promo cp
+        WHERE NOT EXISTS (
+            SELECT 1
+            FROM Gr02_Ventes_DWH.dbo.Dim_Campagne dca
+            WHERE dca.code_campagne = cp.code_campagne
+        );
+
+        INSERT INTO Gr02_Ventes_DWH.dbo.Dim_Type_Promotion (code_type_promo, libelle_type_promo)
+        SELECT DISTINCT
+            cp.type_promotion,
+            cp.type_promotion
+        FROM dbo.propre_campagnes_promo cp
+        WHERE NOT EXISTS (
+            SELECT 1
+            FROM Gr02_Ventes_DWH.dbo.Dim_Type_Promotion dt
+            WHERE dt.code_type_promo = cp.type_promotion
+        );
+
         -- Rejet explicite uniquement pour les nouvelles lignes dont le lookup DWH echoue
         INSERT INTO dbo.rejet_anomalies (run_id, source_nom, num_ligne, code_regle, action, motif, cle_metier, ligne_source_brute)
         SELECT
