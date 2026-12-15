@@ -240,7 +240,8 @@ GO
 
 -- 3. Qualite et harmonisation CSV (brut_csv_campagnes_promo -> propre_campagnes_promo + rejet_anomalies + log_corrections)
 CREATE OR ALTER PROCEDURE dbo.usp_Qualite_CSV_Vers_Propre
-    @run_id INT
+    @run_id           INT,
+    @mode_incremental BIT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -250,8 +251,16 @@ BEGIN
     DECLARE @t0 DATETIME2(3) = SYSUTCDATETIME();
     DECLARE @nb_lues INT, @nb_chargees INT, @nb_corr INT, @nb_quar INT, @nb_rej INT, @duree INT;
 
-    DELETE FROM dbo.rejet_anomalies WHERE source_nom = N'CSV_PROMO';
-    DELETE FROM dbo.log_corrections WHERE source_nom = N'CSV_PROMO';
+    IF @mode_incremental = 0
+    BEGIN
+        DELETE FROM dbo.rejet_anomalies WHERE source_nom = N'CSV_PROMO';
+        DELETE FROM dbo.log_corrections WHERE source_nom = N'CSV_PROMO';
+    END
+    ELSE
+    BEGIN
+        DELETE FROM dbo.rejet_anomalies WHERE source_nom = N'CSV_PROMO' AND run_id = @run_id;
+        DELETE FROM dbo.log_corrections WHERE source_nom = N'CSV_PROMO' AND run_id = @run_id;
+    END;
     TRUNCATE TABLE dbo.propre_campagnes_promo;
 
     SELECT @nb_lues = COUNT(*) FROM dbo.brut_csv_campagnes_promo;
@@ -397,11 +406,21 @@ BEGIN
     WHERE code_regle_anom IS NOT NULL
     ORDER BY num_ligne;
 
-    -- Journalisation des corrections (valeur d'origine et valeur corrigee) pour les lignes valides corrigees
+    -- Journalisation des corrections (valeur d'origine et valeur corrigee) separement par colonne
     INSERT INTO dbo.log_corrections (run_id, source_nom, num_ligne, code_regle, cle_metier, colonne_corrigee, valeur_origine, valeur_corrigee)
     SELECT @run_id, N'CSV_PROMO', num_ligne, 'R04', ref_clean, N'code_produit', prd_raw, prd_clean
     FROM #eval
-    WHERE code_regle_anom IS NULL AND est_code_corrige = 1;
+    WHERE code_regle_anom IS NULL AND (prd_raw COLLATE French_BIN2 <> prd_clean COLLATE French_BIN2);
+
+    INSERT INTO dbo.log_corrections (run_id, source_nom, num_ligne, code_regle, cle_metier, colonne_corrigee, valeur_origine, valeur_corrigee)
+    SELECT @run_id, N'CSV_PROMO', num_ligne, 'R04', ref_clean, N'code_magasin', mag_raw, mag_clean
+    FROM #eval
+    WHERE code_regle_anom IS NULL AND (mag_raw COLLATE French_BIN2 <> mag_clean COLLATE French_BIN2);
+
+    INSERT INTO dbo.log_corrections (run_id, source_nom, num_ligne, code_regle, cle_metier, colonne_corrigee, valeur_origine, valeur_corrigee)
+    SELECT @run_id, N'CSV_PROMO', num_ligne, 'R04', ref_clean, N'ref_application', ref_raw, ref_clean
+    FROM #eval
+    WHERE code_regle_anom IS NULL AND (ref_raw COLLATE French_BIN2 <> ref_clean COLLATE French_BIN2);
 
     INSERT INTO dbo.log_corrections (run_id, source_nom, num_ligne, code_regle, cle_metier, colonne_corrigee, valeur_origine, valeur_corrigee)
     SELECT @run_id, N'CSV_PROMO', num_ligne, 'R06', ref_clean, N'date_application', dt_raw, CONVERT(VARCHAR(10), dt_clean, 23)
@@ -426,8 +445,8 @@ BEGIN
 
     SET @nb_chargees = @@ROWCOUNT;
     SELECT @nb_corr = COUNT(*) FROM dbo.propre_campagnes_promo WHERE statut_qualite_etl = 'CORRIGEE_ETL';
-    SELECT @nb_quar = COUNT(*) FROM dbo.rejet_anomalies WHERE source_nom = N'CSV_PROMO' AND action = 'QUARANTAINE';
-    SELECT @nb_rej  = COUNT(*) FROM dbo.rejet_anomalies WHERE source_nom = N'CSV_PROMO' AND action = 'REJETER';
+    SELECT @nb_quar = COUNT(*) FROM dbo.rejet_anomalies WHERE source_nom = N'CSV_PROMO' AND action = 'QUARANTAINE' AND (@mode_incremental = 0 OR run_id = @run_id);
+    SELECT @nb_rej  = COUNT(*) FROM dbo.rejet_anomalies WHERE source_nom = N'CSV_PROMO' AND action = 'REJETER' AND (@mode_incremental = 0 OR run_id = @run_id);
 
     SET @duree = DATEDIFF(MILLISECOND, @t0, SYSUTCDATETIME());
     EXEC dbo.usp_Log_Detail
