@@ -252,7 +252,7 @@ if ($Mode -eq "Ssis") {
 
         $sqlInc = @"
 USE [$BaseStaging];
-EXEC dbo.usp_Qualite_CSV_Vers_Propre @run_id = $rid;
+EXEC dbo.usp_Qualite_CSV_Vers_Propre @run_id = $rid, @mode_incremental = 1;
 EXEC dbo.usp_Charger_Fait_Promos_Incremental @run_id = $rid;
 EXEC dbo.usp_End_Run @run_id = $rid, @statut = 'SUCCES';
 "@
