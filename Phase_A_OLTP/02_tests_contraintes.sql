@@ -13,6 +13,18 @@ SET QUOTED_IDENTIFIER ON;
 SET XACT_ABORT OFF; -- Permet de capturer les erreurs CHECK/FK/UNIQUE via TRY..CATCH
 SET DATEFORMAT ymd;
 
+-- Garde-fou : refuser l'execution si une table contient deja des donnees (protege contre RESEED 0)
+IF EXISTS (SELECT 1 FROM dbo.Zone)
+   OR EXISTS (SELECT 1 FROM dbo.Categorie)
+   OR EXISTS (SELECT 1 FROM dbo.Client)
+   OR EXISTS (SELECT 1 FROM dbo.Magasin)
+   OR EXISTS (SELECT 1 FROM dbo.Produit)
+   OR EXISTS (SELECT 1 FROM dbo.Ticket)
+   OR EXISTS (SELECT 1 FROM dbo.LigneVente)
+BEGIN
+    THROW 50001, N'[GARDE-FOU] Gr02_Ventes_OLTP contient deja des donnees. Videz les tables avant d''executer 02_tests_contraintes.sql (DBCC CHECKIDENT RESEED 0).', 1;
+END;
+
 BEGIN TRANSACTION;
 
 DECLARE @id_zone INT, @id_cat INT, @id_mag INT,
