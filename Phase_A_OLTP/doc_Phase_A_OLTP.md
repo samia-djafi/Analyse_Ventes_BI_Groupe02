@@ -25,4 +25,4 @@ Concevoir, implémenter et alimenter de manière reproductible la base opératio
 - **Contrôles de règles :** `RG9 = 0`, `RG13 = 0`, `RG14 = 0`, `RG11 = 0`, plafond `> 180 = 0`.
 - **Reproductibilité :** 2 exécutions indépendantes produisant des empreintes `CHECKSUM_AGG` et `SHA-256` strictement identiques.
 - **État :** Base opérationnelle prête et validée.
-- **Responsable Phase A :** Massy (`megherfimassinissa569-png`)
+
