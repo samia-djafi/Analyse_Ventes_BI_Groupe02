@@ -1,0 +1,1208 @@
+﻿<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+  DTS:refId="Package"
+  DTS:CreationDate="12/14/2026 5:25:00 PM"
+  DTS:CreationName="Microsoft.Package"
+  DTS:CreatorComputerName="WORKSTATION"
+  DTS:CreatorName="BI_PhaseC"
+  DTS:DTSID="{729241A2-2005-455F-9A7E-172CE66A8B21}"
+  DTS:ExecutableType="Microsoft.Package"
+  DTS:LastModifiedProductVersion="17.0.1016.0"
+  DTS:LocaleID="1036"
+  DTS:ObjectName="Pkg_03_Incremental_DWH"
+  DTS:PackageType="5"
+  DTS:VersionBuild="1"
+  DTS:VersionGUID="{1D3B42AE-4CD0-46E0-8009-C1B89D170ADD}">
+  <DTS:Property
+    DTS:Name="PackageFormatVersion">8</DTS:Property>
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[CM_CSV_Campagnes]"
+      DTS:CreationName="FLATFILE"
+      DTS:DelayValidation="True"
+      DTS:DTSID="{AE4C5B77-FC7C-426E-966D-179D3B8AF8CD}"
+      DTS:ObjectName="CM_CSV_Campagnes">
+      <DTS:PropertyExpression
+        DTS:Name="ConnectionString">@[User::CheminCSVEffectif]</DTS:PropertyExpression>
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:Format="Delimited"
+          DTS:LocaleID="1036"
+          DTS:HeaderRowDelimiter="_x000D__x000A_"
+          DTS:ColumnNamesInFirstDataRow="True"
+          DTS:RowDelimiter=""
+          DTS:TextQualifier="_x0022_"
+          DTS:CodePage="65001"
+          DTS:ConnectionString="00_sources\campagnes_promo_delta.csv">
+          <DTS:FlatFileColumns>
+            <DTS:FlatFileColumn DTS:ColumnType="Delimited" DTS:ColumnDelimiter="_x003B_" DTS:MaximumWidth="100" DTS:DataType="130" DTS:TextQualified="True" DTS:ObjectName="Ref_Application" DTS:DTSID="{D6DEC177-0E4F-4300-A724-3A59F0F658A6}" DTS:CreationName="" />
+            <DTS:FlatFileColumn DTS:ColumnType="Delimited" DTS:ColumnDelimiter="_x003B_" DTS:MaximumWidth="100" DTS:DataType="130" DTS:TextQualified="True" DTS:ObjectName="Code_Produit" DTS:DTSID="{6794D23A-A398-4F47-B3FE-A911F94F928D}" DTS:CreationName="" />
+            <DTS:FlatFileColumn DTS:ColumnType="Delimited" DTS:ColumnDelimiter="_x003B_" DTS:MaximumWidth="100" DTS:DataType="130" DTS:TextQualified="True" DTS:ObjectName="Code_Magasin" DTS:DTSID="{89CB07BC-EFC5-4D67-A917-9D84103560A7}" DTS:CreationName="" />
+            <DTS:FlatFileColumn DTS:ColumnType="Delimited" DTS:ColumnDelimiter="_x003B_" DTS:MaximumWidth="100" DTS:DataType="130" DTS:TextQualified="True" DTS:ObjectName="Date_Application" DTS:DTSID="{4BF93965-DD41-4DEE-B389-FAA4AB0E30C4}" DTS:CreationName="" />
+            <DTS:FlatFileColumn DTS:ColumnType="Delimited" DTS:ColumnDelimiter="_x003B_" DTS:MaximumWidth="100" DTS:DataType="130" DTS:TextQualified="True" DTS:ObjectName="Code_Campagne" DTS:DTSID="{2993D927-EFD6-4C62-AD55-515F2F8DC526}" DTS:CreationName="" />
+            <DTS:FlatFileColumn DTS:ColumnType="Delimited" DTS:ColumnDelimiter="_x003B_" DTS:MaximumWidth="100" DTS:DataType="130" DTS:TextQualified="True" DTS:ObjectName="Type_Promotion" DTS:DTSID="{47669B1E-2218-4073-B551-788577056582}" DTS:CreationName="" />
+            <DTS:FlatFileColumn DTS:ColumnType="Delimited" DTS:ColumnDelimiter="_x003B_" DTS:MaximumWidth="100" DTS:DataType="130" DTS:TextQualified="True" DTS:ObjectName="Remise_Pct" DTS:DTSID="{722703A3-C80F-478B-A0C7-21E2C54ACD7C}" DTS:CreationName="" />
+            <DTS:FlatFileColumn DTS:ColumnType="Delimited" DTS:ColumnDelimiter="_x000D__x000A_" DTS:MaximumWidth="100" DTS:DataType="130" DTS:TextQualified="True" DTS:ObjectName="Budget_DA" DTS:DTSID="{42846903-C1E9-44E4-AB59-CC515A3B0554}" DTS:CreationName="" />
+          </DTS:FlatFileColumns>
+        </DTS:ConnectionManager>
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[CM_Staging]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{4E89F612-7A2D-42C8-AD0F-0C2A3E9B07BB}"
+      DTS:ObjectName="CM_Staging">
+      <DTS:PropertyExpression
+        DTS:Name="ConnectionString">"Data Source=" + @[$Package::ServeurSQL] + ";Initial Catalog=" + @[$Package::BaseStaging] + ";Provider=MSOLEDBSQL19.1;Integrated Security=SSPI;Trust Server Certificate=True;"</DTS:PropertyExpression>
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectRetryCount="1"
+          DTS:ConnectRetryInterval="5"
+          DTS:ConnectionString="Data Source=localhost;Initial Catalog=Gr02_Ventes_Staging;Provider=MSOLEDBSQL19.1;Integrated Security=SSPI;Trust Server Certificate=True;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+  <DTS:PackageParameters>
+    <DTS:PackageParameter DTS:CreationName="" DTS:DataType="8" DTS:DTSID="{A1111111-1111-4111-8111-111111111101}" DTS:ObjectName="BaseStaging">
+      <DTS:Property DTS:DataType="8" DTS:Name="ParameterValue">Gr02_Ventes_Staging</DTS:Property>
+    </DTS:PackageParameter>
+    <DTS:PackageParameter DTS:CreationName="" DTS:DataType="8" DTS:DTSID="{A1111111-1111-4111-8111-111111111102}" DTS:ObjectName="CheminCSVDelta">
+      <DTS:Property DTS:DataType="8" DTS:Name="ParameterValue">00_sources\campagnes_promo_delta.csv</DTS:Property>
+    </DTS:PackageParameter>
+    <DTS:PackageParameter DTS:CreationName="" DTS:DataType="8" DTS:DTSID="{A1111111-1111-4111-8111-111111111103}" DTS:ObjectName="ServeurSQL">
+      <DTS:Property DTS:DataType="8" DTS:Name="ParameterValue">localhost</DTS:Property>
+    </DTS:PackageParameter>
+  </DTS:PackageParameters>
+  <DTS:Variables>
+    <DTS:Variable DTS:CreationName="" DTS:DTSID="{B1111111-1111-4111-8111-111111111101}" DTS:IncludeInDebugDump="2345" DTS:Namespace="User" DTS:ObjectName="CheminCSVEffectif">
+      <DTS:VariableValue DTS:DataType="8">00_sources\campagnes_promo_delta.csv</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable DTS:CreationName="" DTS:DTSID="{B1111111-1111-4111-8111-111111111102}" DTS:IncludeInDebugDump="6789" DTS:Namespace="User" DTS:ObjectName="NbLignesCSV">
+      <DTS:VariableValue DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable DTS:CreationName="" DTS:DTSID="{B1111111-1111-4111-8111-111111111103}" DTS:IncludeInDebugDump="6789" DTS:Namespace="User" DTS:ObjectName="RunId">
+      <DTS:VariableValue DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+  </DTS:Variables>
+  <DTS:Executables>
+    <DTS:Executable
+      DTS:refId="Package\SQL - Demarrer Run Incremental"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DTSID="{4A7FA2A8-28AE-4F1B-929E-CF19B16999CD}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="SQL - Demarrer Run Incremental"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{4E89F612-7A2D-42C8-AD0F-0C2A3E9B07BB}"
+          SQLTask:SqlStatementSource="EXEC dbo.usp_Start_Run @parametres = N'SSIS Pkg_03_Incremental_DWH (CSV Delta)', @run_id = ? OUTPUT;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="User::RunId" SQLTask:ParameterDirection="Output" SQLTask:DataType="3" SQLTask:ParameterSize="-1" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\SQL - Resoudre Chemin CSV Delta"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DTSID="{D19B33D2-7889-4DAC-942E-8A7BBB40737B}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="SQL - Resoudre Chemin CSV Delta"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{4E89F612-7A2D-42C8-AD0F-0C2A3E9B07BB}"
+          SQLTask:SqlStatementSource="DECLARE @p NVARCHAR(500) = ?; DECLARE @csv_orig NVARCHAR(500) = (SELECT valeur FROM dbo.etl_config WHERE cle = 'CHEMIN_CSV_RESOLU'); IF @p NOT LIKE N'_:\%' AND @p NOT LIKE N'\\%' AND @csv_orig LIKE N'%00_sources\%' SELECT @p = LEFT(@csv_orig, CHARINDEX(N'00_sources\', @csv_orig) - 1) + @p; SELECT @p AS chemin;"
+          SQLTask:ResultType="ResultSetType_SingleRow" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ResultBinding SQLTask:ResultName="0" SQLTask:DtsVariableName="User::CheminCSVEffectif" />
+          <SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="$Package::CheminCSVDelta" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\SQL - Vider Brut CSV Delta"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DTSID="{26ABC4FF-9C4D-4ED1-8638-924497337948}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="SQL - Vider Brut CSV Delta"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{4E89F612-7A2D-42C8-AD0F-0C2A3E9B07BB}"
+          SQLTask:SqlStatementSource="EXEC dbo.usp_Vider_Brut_CSV_Delta;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\DFT - Extraire CSV vers Brut"
+      DTS:CreationName="Microsoft.Pipeline"
+      DTS:DelayValidation="True"
+      DTS:DTSID="{AF0C63C8-8978-4150-88E4-CBF0CBB5DD53}"
+      DTS:ExecutableType="Microsoft.Pipeline"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="DFT - Extraire CSV vers Brut">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <pipeline
+          version="1">
+          <components>
+            <component
+              refId="Package\DFT - Extraire CSV vers Brut\CNT - NbLignesCSV"
+              componentClassID="Microsoft.RowCount"
+              name="CNT - NbLignesCSV">
+              <properties>
+                <property
+                  dataType="System.String"
+                  name="VariableName">User::NbLignesCSV</property>
+              </properties>
+              <inputs>
+                <input
+                  refId="Package\DFT - Extraire CSV vers Brut\CNT - NbLignesCSV.Inputs[Row Count Input 1]"
+                  hasSideEffects="true"
+                  name="Row Count Input 1">
+                  <externalMetadataColumns />
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\DFT - Extraire CSV vers Brut\CNT - NbLignesCSV.Outputs[Row Count Output 1]"
+                  name="Row Count Output 1"
+                  synchronousInputId="Package\DFT - Extraire CSV vers Brut\CNT - NbLignesCSV.Inputs[Row Count Input 1]">
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV"
+              componentClassID="Microsoft.DerivedColumn"
+              name="DER - Erreur CSV"
+              usesDispositions="true">
+              <inputs>
+                <input
+                  refId="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV.Inputs[Derived Column Input]"
+                  name="Derived Column Input">
+                  <externalMetadataColumns />
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV.Outputs[Derived Column Output]"
+                  exclusionGroup="1"
+                  name="Derived Column Output"
+                  synchronousInputId="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV.Inputs[Derived Column Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV.Outputs[Derived Column Output].Columns[run_id]"
+                      dataType="i4"
+                      errorOrTruncationOperation="Computation"
+                      errorRowDisposition="FailComponent"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV.Outputs[Derived Column Output].Columns[run_id]"
+                      name="run_id"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">@[User::RunId]</property>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="FriendlyExpression">@[User::RunId]</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV.Outputs[Derived Column Output].Columns[source_nom]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Computation"
+                      errorRowDisposition="FailComponent"
+                      length="60"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV.Outputs[Derived Column Output].Columns[source_nom]"
+                      name="source_nom"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">(DT_WSTR,60)"CSV_PROMO"</property>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="FriendlyExpression">(DT_WSTR,60)"CSV_PROMO"</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV.Outputs[Derived Column Output].Columns[code_regle]"
+                      codePage="1252"
+                      dataType="str"
+                      errorOrTruncationOperation="Computation"
+                      errorRowDisposition="FailComponent"
+                      length="10"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV.Outputs[Derived Column Output].Columns[code_regle]"
+                      name="code_regle"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">(DT_STR,10,1252)"R00"</property>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="FriendlyExpression">(DT_STR,10,1252)"R00"</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV.Outputs[Derived Column Output].Columns[action]"
+                      codePage="1252"
+                      dataType="str"
+                      errorOrTruncationOperation="Computation"
+                      errorRowDisposition="FailComponent"
+                      length="20"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV.Outputs[Derived Column Output].Columns[action]"
+                      name="action"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">(DT_STR,20,1252)"REJETER"</property>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="FriendlyExpression">(DT_STR,20,1252)"REJETER"</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV.Outputs[Derived Column Output].Columns[motif]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Computation"
+                      errorRowDisposition="FailComponent"
+                      length="300"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV.Outputs[Derived Column Output].Columns[motif]"
+                      name="motif"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">(DT_WSTR,300)"Erreur lecture Flat File Source CSV"</property>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="FriendlyExpression">(DT_WSTR,300)"Erreur lecture Flat File Source CSV"</property>
+                      </properties>
+                    </outputColumn>
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+                <output
+                  refId="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV.Outputs[Derived Column Error Output]"
+                  exclusionGroup="1"
+                  isErrorOut="true"
+                  name="Derived Column Error Output"
+                  synchronousInputId="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV.Inputs[Derived Column Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV.Outputs[Derived Column Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV.Outputs[Derived Column Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV.Outputs[Derived Column Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV.Outputs[Derived Column Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\DFT - Extraire CSV vers Brut\DER - Tracabilite CSV"
+              componentClassID="Microsoft.DerivedColumn"
+              name="DER - Tracabilite CSV"
+              usesDispositions="true">
+              <inputs>
+                <input
+                  refId="Package\DFT - Extraire CSV vers Brut\DER - Tracabilite CSV.Inputs[Derived Column Input]"
+                  name="Derived Column Input">
+                  <externalMetadataColumns />
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\DFT - Extraire CSV vers Brut\DER - Tracabilite CSV.Outputs[Derived Column Output]"
+                  exclusionGroup="1"
+                  name="Derived Column Output"
+                  synchronousInputId="Package\DFT - Extraire CSV vers Brut\DER - Tracabilite CSV.Inputs[Derived Column Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DER - Tracabilite CSV.Outputs[Derived Column Output].Columns[fichier_source]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Computation"
+                      errorRowDisposition="FailComponent"
+                      length="260"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\DER - Tracabilite CSV.Outputs[Derived Column Output].Columns[fichier_source]"
+                      name="fichier_source"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">(DT_WSTR,260)@[$Package::CheminCSVDelta]</property>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="FriendlyExpression">(DT_WSTR,260)@[$Package::CheminCSVDelta]</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DER - Tracabilite CSV.Outputs[Derived Column Output].Columns[date_chargement]"
+                      dataType="dbTimeStamp2"
+                      errorOrTruncationOperation="Computation"
+                      errorRowDisposition="FailComponent"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\DER - Tracabilite CSV.Outputs[Derived Column Output].Columns[date_chargement]"
+                      name="date_chargement"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">(DT_DBTIMESTAMP)@[System::StartTime]</property>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="FriendlyExpression">(DT_DBTIMESTAMP)@[System::StartTime]</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DER - Tracabilite CSV.Outputs[Derived Column Output].Columns[num_ligne]"
+                      dataType="i4"
+                      errorOrTruncationOperation="Computation"
+                      errorRowDisposition="FailComponent"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\DER - Tracabilite CSV.Outputs[Derived Column Output].Columns[num_ligne]"
+                      name="num_ligne"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">0</property>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="FriendlyExpression">0</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DER - Tracabilite CSV.Outputs[Derived Column Output].Columns[run_id]"
+                      dataType="i4"
+                      errorOrTruncationOperation="Computation"
+                      errorRowDisposition="FailComponent"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\DER - Tracabilite CSV.Outputs[Derived Column Output].Columns[run_id]"
+                      name="run_id"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">@[User::RunId]</property>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="FriendlyExpression">@[User::RunId]</property>
+                      </properties>
+                    </outputColumn>
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+                <output
+                  refId="Package\DFT - Extraire CSV vers Brut\DER - Tracabilite CSV.Outputs[Derived Column Error Output]"
+                  exclusionGroup="1"
+                  isErrorOut="true"
+                  name="Derived Column Error Output"
+                  synchronousInputId="Package\DFT - Extraire CSV vers Brut\DER - Tracabilite CSV.Inputs[Derived Column Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DER - Tracabilite CSV.Outputs[Derived Column Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\DER - Tracabilite CSV.Outputs[Derived Column Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DER - Tracabilite CSV.Outputs[Derived Column Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\DER - Tracabilite CSV.Outputs[Derived Column Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo"
+              componentClassID="Microsoft.OLEDBDestination"
+              name="DST - brut_csv_campagnes_promo"
+              usesDispositions="true"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.Int32"
+                  name="CommandTimeout">0</property>
+                <property
+                  dataType="System.String"
+                  name="OpenRowset">[dbo].[brut_csv_campagnes_promo]</property>
+                <property
+                  dataType="System.String"
+                  name="OpenRowsetVariable"></property>
+                <property
+                  dataType="System.String"
+                  name="SqlCommand"></property>
+                <property
+                  dataType="System.Int32"
+                  name="DefaultCodePage">1252</property>
+                <property
+                  dataType="System.Boolean"
+                  name="AlwaysUseDefaultCodePage">false</property>
+                <property
+                  dataType="System.Int32"
+                  name="AccessMode"
+                  typeConverter="AccessMode">3</property>
+                <property
+                  dataType="System.Boolean"
+                  name="FastLoadKeepIdentity">false</property>
+                <property
+                  dataType="System.Boolean"
+                  name="FastLoadKeepNulls">true</property>
+                <property
+                  dataType="System.String"
+                  name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+                <property
+                  dataType="System.Int32"
+                  name="FastLoadMaxInsertCommitSize">2147483647</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Connections[OleDbConnection]"
+                  connectionManagerID="Package.ConnectionManagers[CM_Staging]"
+                  connectionManagerRefId="Package.ConnectionManagers[CM_Staging]"
+                  name="OleDbConnection" />
+              </connections>
+              <inputs>
+                <input
+                  refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input]"
+                  errorOrTruncationOperation="Insert"
+                  errorRowDisposition="FailComponent"
+                  hasSideEffects="true"
+                  name="OLE DB Destination Input">
+                  <inputColumns>
+                    <inputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].Columns[fichier_source]"
+                      cachedDataType="wstr"
+                      cachedLength="260"
+                      cachedName="fichier_source"
+                      externalMetadataColumnId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].ExternalColumns[fichier_source]"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\DER - Tracabilite CSV.Outputs[Derived Column Output].Columns[fichier_source]" />
+                    <inputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].Columns[date_chargement]"
+                      cachedDataType="dbTimeStamp2"
+                      cachedName="date_chargement"
+                      externalMetadataColumnId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].ExternalColumns[date_chargement]"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\DER - Tracabilite CSV.Outputs[Derived Column Output].Columns[date_chargement]" />
+                    <inputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].Columns[num_ligne]"
+                      cachedDataType="i4"
+                      cachedName="num_ligne"
+                      externalMetadataColumnId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].ExternalColumns[num_ligne]"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\DER - Tracabilite CSV.Outputs[Derived Column Output].Columns[num_ligne]" />
+                    <inputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].Columns[run_id]"
+                      cachedDataType="i4"
+                      cachedName="run_id"
+                      externalMetadataColumnId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].ExternalColumns[run_id]"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\DER - Tracabilite CSV.Outputs[Derived Column Output].Columns[run_id]" />
+                    <inputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].Columns[Ref_Application]"
+                      cachedDataType="wstr"
+                      cachedLength="100"
+                      cachedName="Ref_Application"
+                      externalMetadataColumnId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].ExternalColumns[ref_application]"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].Columns[Ref_Application]" />
+                    <inputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].Columns[Code_Produit]"
+                      cachedDataType="wstr"
+                      cachedLength="100"
+                      cachedName="Code_Produit"
+                      externalMetadataColumnId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].ExternalColumns[code_produit]"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].Columns[Code_Produit]" />
+                    <inputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].Columns[Code_Magasin]"
+                      cachedDataType="wstr"
+                      cachedLength="100"
+                      cachedName="Code_Magasin"
+                      externalMetadataColumnId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].ExternalColumns[code_magasin]"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].Columns[Code_Magasin]" />
+                    <inputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].Columns[Date_Application]"
+                      cachedDataType="wstr"
+                      cachedLength="100"
+                      cachedName="Date_Application"
+                      externalMetadataColumnId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].ExternalColumns[date_application]"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].Columns[Date_Application]" />
+                    <inputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].Columns[Code_Campagne]"
+                      cachedDataType="wstr"
+                      cachedLength="100"
+                      cachedName="Code_Campagne"
+                      externalMetadataColumnId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].ExternalColumns[code_campagne]"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].Columns[Code_Campagne]" />
+                    <inputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].Columns[Type_Promotion]"
+                      cachedDataType="wstr"
+                      cachedLength="100"
+                      cachedName="Type_Promotion"
+                      externalMetadataColumnId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].ExternalColumns[type_promotion]"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].Columns[Type_Promotion]" />
+                    <inputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].Columns[Remise_Pct]"
+                      cachedDataType="wstr"
+                      cachedLength="100"
+                      cachedName="Remise_Pct"
+                      externalMetadataColumnId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].ExternalColumns[remise_pct]"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].Columns[Remise_Pct]" />
+                    <inputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].Columns[Budget_DA]"
+                      cachedDataType="wstr"
+                      cachedLength="100"
+                      cachedName="Budget_DA"
+                      externalMetadataColumnId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].ExternalColumns[budget_da]"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].Columns[Budget_DA]" />
+                  </inputColumns>
+                  <externalMetadataColumns
+                    isUsed="True">
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].ExternalColumns[id_brut]"
+                      dataType="i8"
+                      name="id_brut" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].ExternalColumns[fichier_source]"
+                      dataType="wstr"
+                      length="260"
+                      name="fichier_source" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].ExternalColumns[date_chargement]"
+                      dataType="dbTimeStamp2"
+                      name="date_chargement" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].ExternalColumns[num_ligne]"
+                      dataType="i4"
+                      name="num_ligne" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].ExternalColumns[run_id]"
+                      dataType="i4"
+                      name="run_id" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].ExternalColumns[ref_application]"
+                      dataType="wstr"
+                      length="100"
+                      name="ref_application" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].ExternalColumns[code_produit]"
+                      dataType="wstr"
+                      length="100"
+                      name="code_produit" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].ExternalColumns[code_magasin]"
+                      dataType="wstr"
+                      length="100"
+                      name="code_magasin" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].ExternalColumns[date_application]"
+                      dataType="wstr"
+                      length="100"
+                      name="date_application" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].ExternalColumns[code_campagne]"
+                      dataType="wstr"
+                      length="100"
+                      name="code_campagne" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].ExternalColumns[type_promotion]"
+                      dataType="wstr"
+                      length="100"
+                      name="type_promotion" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].ExternalColumns[remise_pct]"
+                      dataType="wstr"
+                      length="100"
+                      name="remise_pct" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input].ExternalColumns[budget_da]"
+                      dataType="wstr"
+                      length="100"
+                      name="budget_da" />
+                  </externalMetadataColumns>
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Outputs[OLE DB Destination Error Output]"
+                  exclusionGroup="1"
+                  isErrorOut="true"
+                  name="OLE DB Destination Error Output"
+                  synchronousInputId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile"
+              componentClassID="Microsoft.OLEDBDestination"
+              name="DST - Rejets FlatFile"
+              usesDispositions="true"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.Int32"
+                  name="CommandTimeout">0</property>
+                <property
+                  dataType="System.String"
+                  name="OpenRowset">[dbo].[rejet_anomalies]</property>
+                <property
+                  dataType="System.String"
+                  name="OpenRowsetVariable"></property>
+                <property
+                  dataType="System.String"
+                  name="SqlCommand"></property>
+                <property
+                  dataType="System.Int32"
+                  name="DefaultCodePage">1252</property>
+                <property
+                  dataType="System.Boolean"
+                  name="AlwaysUseDefaultCodePage">false</property>
+                <property
+                  dataType="System.Int32"
+                  name="AccessMode"
+                  typeConverter="AccessMode">0</property>
+                <property
+                  dataType="System.Boolean"
+                  name="FastLoadKeepIdentity">false</property>
+                <property
+                  dataType="System.Boolean"
+                  name="FastLoadKeepNulls">false</property>
+                <property
+                  dataType="System.String"
+                  name="FastLoadOptions"></property>
+                <property
+                  dataType="System.Int32"
+                  name="FastLoadMaxInsertCommitSize">2147483647</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Connections[OleDbConnection]"
+                  connectionManagerID="Package.ConnectionManagers[CM_Staging]"
+                  connectionManagerRefId="Package.ConnectionManagers[CM_Staging]"
+                  name="OleDbConnection" />
+              </connections>
+              <inputs>
+                <input
+                  refId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Inputs[OLE DB Destination Input]"
+                  errorOrTruncationOperation="Insert"
+                  errorRowDisposition="FailComponent"
+                  hasSideEffects="true"
+                  name="OLE DB Destination Input">
+                  <inputColumns>
+                    <inputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Inputs[OLE DB Destination Input].Columns[run_id]"
+                      cachedDataType="i4"
+                      cachedName="run_id"
+                      externalMetadataColumnId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Inputs[OLE DB Destination Input].ExternalColumns[run_id]"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV.Outputs[Derived Column Output].Columns[run_id]" />
+                    <inputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Inputs[OLE DB Destination Input].Columns[source_nom]"
+                      cachedDataType="wstr"
+                      cachedLength="60"
+                      cachedName="source_nom"
+                      externalMetadataColumnId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Inputs[OLE DB Destination Input].ExternalColumns[source_nom]"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV.Outputs[Derived Column Output].Columns[source_nom]" />
+                    <inputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Inputs[OLE DB Destination Input].Columns[code_regle]"
+                      cachedDataType="str"
+                      cachedLength="10"
+                      cachedName="code_regle"
+                      externalMetadataColumnId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Inputs[OLE DB Destination Input].ExternalColumns[code_regle]"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV.Outputs[Derived Column Output].Columns[code_regle]" />
+                    <inputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Inputs[OLE DB Destination Input].Columns[action]"
+                      cachedDataType="str"
+                      cachedLength="20"
+                      cachedName="action"
+                      externalMetadataColumnId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Inputs[OLE DB Destination Input].ExternalColumns[action]"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV.Outputs[Derived Column Output].Columns[action]" />
+                    <inputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Inputs[OLE DB Destination Input].Columns[motif]"
+                      cachedDataType="wstr"
+                      cachedLength="300"
+                      cachedName="motif"
+                      externalMetadataColumnId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Inputs[OLE DB Destination Input].ExternalColumns[motif]"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV.Outputs[Derived Column Output].Columns[motif]" />
+                  </inputColumns>
+                  <externalMetadataColumns
+                    isUsed="True">
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Inputs[OLE DB Destination Input].ExternalColumns[anomalie_id]"
+                      dataType="i8"
+                      name="anomalie_id" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Inputs[OLE DB Destination Input].ExternalColumns[run_id]"
+                      dataType="i4"
+                      name="run_id" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Inputs[OLE DB Destination Input].ExternalColumns[source_nom]"
+                      dataType="wstr"
+                      length="60"
+                      name="source_nom" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Inputs[OLE DB Destination Input].ExternalColumns[num_ligne]"
+                      dataType="i4"
+                      name="num_ligne" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Inputs[OLE DB Destination Input].ExternalColumns[code_regle]"
+                      codePage="1252"
+                      dataType="str"
+                      length="10"
+                      name="code_regle" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Inputs[OLE DB Destination Input].ExternalColumns[action]"
+                      codePage="1252"
+                      dataType="str"
+                      length="20"
+                      name="action" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Inputs[OLE DB Destination Input].ExternalColumns[motif]"
+                      dataType="wstr"
+                      length="300"
+                      name="motif" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Inputs[OLE DB Destination Input].ExternalColumns[cle_metier]"
+                      dataType="wstr"
+                      length="100"
+                      name="cle_metier" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Inputs[OLE DB Destination Input].ExternalColumns[ligne_source_brute]"
+                      dataType="nText"
+                      name="ligne_source_brute" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Inputs[OLE DB Destination Input].ExternalColumns[date_rejet]"
+                      dataType="dbTimeStamp2"
+                      name="date_rejet" />
+                  </externalMetadataColumns>
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Outputs[OLE DB Destination Error Output]"
+                  exclusionGroup="1"
+                  isErrorOut="true"
+                  name="OLE DB Destination Error Output"
+                  synchronousInputId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Inputs[OLE DB Destination Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes"
+              componentClassID="Microsoft.FlatFileSource"
+              localeId="1036"
+              name="SRC - CSV Campagnes"
+              usesDispositions="true"
+              version="1">
+              <properties>
+                <property
+                  dataType="System.Boolean"
+                  name="RetainNulls">false</property>
+                <property
+                  dataType="System.String"
+                  name="FileNameColumnName"></property>
+              </properties>
+              <connections>
+                <connection
+                  refId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Connections[FlatFileConnection]"
+                  connectionManagerID="Package.ConnectionManagers[CM_CSV_Campagnes]"
+                  connectionManagerRefId="Package.ConnectionManagers[CM_CSV_Campagnes]"
+                  name="FlatFileConnection" />
+              </connections>
+              <outputs>
+                <output
+                  refId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output]"
+                  name="Flat File Source Output">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].Columns[Ref_Application]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="RedirectRow"
+                      externalMetadataColumnId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].ExternalColumns[Ref_Application]"
+                      length="100"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].Columns[Ref_Application]"
+                      name="Ref_Application"
+                      truncationRowDisposition="RedirectRow">
+                      <properties>
+                        <property
+                          dataType="System.Boolean"
+                          name="FastParse">false</property>
+                        <property
+                          dataType="System.Boolean"
+                          name="UseBinaryFormat">false</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].Columns[Code_Produit]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="RedirectRow"
+                      externalMetadataColumnId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].ExternalColumns[Code_Produit]"
+                      length="100"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].Columns[Code_Produit]"
+                      name="Code_Produit"
+                      truncationRowDisposition="RedirectRow">
+                      <properties>
+                        <property
+                          dataType="System.Boolean"
+                          name="FastParse">false</property>
+                        <property
+                          dataType="System.Boolean"
+                          name="UseBinaryFormat">false</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].Columns[Code_Magasin]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="RedirectRow"
+                      externalMetadataColumnId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].ExternalColumns[Code_Magasin]"
+                      length="100"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].Columns[Code_Magasin]"
+                      name="Code_Magasin"
+                      truncationRowDisposition="RedirectRow">
+                      <properties>
+                        <property
+                          dataType="System.Boolean"
+                          name="FastParse">false</property>
+                        <property
+                          dataType="System.Boolean"
+                          name="UseBinaryFormat">false</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].Columns[Date_Application]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="RedirectRow"
+                      externalMetadataColumnId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].ExternalColumns[Date_Application]"
+                      length="100"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].Columns[Date_Application]"
+                      name="Date_Application"
+                      truncationRowDisposition="RedirectRow">
+                      <properties>
+                        <property
+                          dataType="System.Boolean"
+                          name="FastParse">false</property>
+                        <property
+                          dataType="System.Boolean"
+                          name="UseBinaryFormat">false</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].Columns[Code_Campagne]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="RedirectRow"
+                      externalMetadataColumnId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].ExternalColumns[Code_Campagne]"
+                      length="100"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].Columns[Code_Campagne]"
+                      name="Code_Campagne"
+                      truncationRowDisposition="RedirectRow">
+                      <properties>
+                        <property
+                          dataType="System.Boolean"
+                          name="FastParse">false</property>
+                        <property
+                          dataType="System.Boolean"
+                          name="UseBinaryFormat">false</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].Columns[Type_Promotion]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="RedirectRow"
+                      externalMetadataColumnId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].ExternalColumns[Type_Promotion]"
+                      length="100"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].Columns[Type_Promotion]"
+                      name="Type_Promotion"
+                      truncationRowDisposition="RedirectRow">
+                      <properties>
+                        <property
+                          dataType="System.Boolean"
+                          name="FastParse">false</property>
+                        <property
+                          dataType="System.Boolean"
+                          name="UseBinaryFormat">false</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].Columns[Remise_Pct]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="RedirectRow"
+                      externalMetadataColumnId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].ExternalColumns[Remise_Pct]"
+                      length="100"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].Columns[Remise_Pct]"
+                      name="Remise_Pct"
+                      truncationRowDisposition="RedirectRow">
+                      <properties>
+                        <property
+                          dataType="System.Boolean"
+                          name="FastParse">false</property>
+                        <property
+                          dataType="System.Boolean"
+                          name="UseBinaryFormat">false</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].Columns[Budget_DA]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="RedirectRow"
+                      externalMetadataColumnId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].ExternalColumns[Budget_DA]"
+                      length="100"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].Columns[Budget_DA]"
+                      name="Budget_DA"
+                      truncationRowDisposition="RedirectRow">
+                      <properties>
+                        <property
+                          dataType="System.Boolean"
+                          name="FastParse">false</property>
+                        <property
+                          dataType="System.Boolean"
+                          name="UseBinaryFormat">false</property>
+                      </properties>
+                    </outputColumn>
+                  </outputColumns>
+                  <externalMetadataColumns
+                    isUsed="True">
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].ExternalColumns[Ref_Application]"
+                      dataType="wstr"
+                      length="100"
+                      name="Ref_Application" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].ExternalColumns[Code_Produit]"
+                      dataType="wstr"
+                      length="100"
+                      name="Code_Produit" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].ExternalColumns[Code_Magasin]"
+                      dataType="wstr"
+                      length="100"
+                      name="Code_Magasin" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].ExternalColumns[Date_Application]"
+                      dataType="wstr"
+                      length="100"
+                      name="Date_Application" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].ExternalColumns[Code_Campagne]"
+                      dataType="wstr"
+                      length="100"
+                      name="Code_Campagne" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].ExternalColumns[Type_Promotion]"
+                      dataType="wstr"
+                      length="100"
+                      name="Type_Promotion" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].ExternalColumns[Remise_Pct]"
+                      dataType="wstr"
+                      length="100"
+                      name="Remise_Pct" />
+                    <externalMetadataColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output].ExternalColumns[Budget_DA]"
+                      dataType="wstr"
+                      length="100"
+                      name="Budget_DA" />
+                  </externalMetadataColumns>
+                </output>
+                <output
+                  refId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Error Output]"
+                  isErrorOut="true"
+                  name="Flat File Source Error Output">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Error Output].Columns[Flat File Source Error Output Column]"
+                      codePage="65001"
+                      dataType="text"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Error Output].Columns[Flat File Source Error Output Column]"
+                      name="Flat File Source Error Output Column" />
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+          </components>
+          <paths>
+            <path
+              refId="Package\DFT - Extraire CSV vers Brut.Paths[Derived Column Output]"
+              endId="Package\DFT - Extraire CSV vers Brut\CNT - NbLignesCSV.Inputs[Row Count Input 1]"
+              name="Derived Column Output"
+              startId="Package\DFT - Extraire CSV vers Brut\DER - Tracabilite CSV.Outputs[Derived Column Output]" />
+            <path
+              refId="Package\DFT - Extraire CSV vers Brut.Paths[Erreur CSV Output]"
+              endId="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile.Inputs[OLE DB Destination Input]"
+              name="Erreur CSV Output"
+              startId="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV.Outputs[Derived Column Output]" />
+            <path
+              refId="Package\DFT - Extraire CSV vers Brut.Paths[Flat File Source Error Output]"
+              endId="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV.Inputs[Derived Column Input]"
+              name="Flat File Source Error Output"
+              startId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Error Output]" />
+            <path
+              refId="Package\DFT - Extraire CSV vers Brut.Paths[Flat File Source Output]"
+              endId="Package\DFT - Extraire CSV vers Brut\DER - Tracabilite CSV.Inputs[Derived Column Input]"
+              name="Flat File Source Output"
+              startId="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes.Outputs[Flat File Source Output]" />
+            <path
+              refId="Package\DFT - Extraire CSV vers Brut.Paths[Row Count Output 1]"
+              endId="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo.Inputs[OLE DB Destination Input]"
+              name="Row Count Output 1"
+              startId="Package\DFT - Extraire CSV vers Brut\CNT - NbLignesCSV.Outputs[Row Count Output 1]" />
+          </paths>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\SQL - Maj NumLigne CSV"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DTSID="{C9F3EBD4-AA93-4802-93C9-DB715FDE89FF}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="SQL - Maj NumLigne CSV"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{4E89F612-7A2D-42C8-AD0F-0C2A3E9B07BB}"
+          SQLTask:SqlStatementSource="UPDATE dbo.brut_csv_campagnes_promo SET num_ligne = CAST(id_brut AS INT) + 1 WHERE run_id = ?;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="User::RunId" SQLTask:ParameterDirection="Input" SQLTask:DataType="3" SQLTask:ParameterSize="-1" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\SQL - Qualite CSV Delta"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DTSID="{C21A9D61-34F8-4168-B221-03DE45CD3B80}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="SQL - Qualite CSV Delta"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{4E89F612-7A2D-42C8-AD0F-0C2A3E9B07BB}"
+          SQLTask:SqlStatementSource="EXEC dbo.usp_Qualite_CSV_Vers_Propre @run_id = ?, @mode_incremental = 1;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="User::RunId" SQLTask:ParameterDirection="Input" SQLTask:DataType="3" SQLTask:ParameterSize="-1" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\SQL - Charger Fait Promos Incremental"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DTSID="{1117CC12-BCEB-409E-8BC8-93A03C83993C}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="SQL - Charger Fait Promos Incremental"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{4E89F612-7A2D-42C8-AD0F-0C2A3E9B07BB}"
+          SQLTask:SqlStatementSource="EXEC dbo.usp_Charger_Fait_Promos_Incremental @run_id = ?;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="User::RunId" SQLTask:ParameterDirection="Input" SQLTask:DataType="3" SQLTask:ParameterSize="-1" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\SQL - Cloturer Run Incremental"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DTSID="{0149FF25-64EF-4676-BFD2-9CEE9162B88B}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="SQL - Cloturer Run Incremental"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{4E89F612-7A2D-42C8-AD0F-0C2A3E9B07BB}"
+          SQLTask:SqlStatementSource="EXEC dbo.usp_End_Run @run_id = ?, @statut = 'SUCCES';" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="User::RunId" SQLTask:ParameterDirection="Input" SQLTask:DataType="3" SQLTask:ParameterSize="-1" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+  </DTS:Executables>
+  <DTS:PrecedenceConstraints>
+    <DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[C1]" DTS:CreationName="" DTS:DTSID="{791F7DBF-CE03-4538-98DF-20F4C6272791}" DTS:From="Package\SQL - Demarrer Run Incremental" DTS:LogicalAnd="True" DTS:ObjectName="C1" DTS:To="Package\SQL - Resoudre Chemin CSV Delta" />
+    <DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[C2]" DTS:CreationName="" DTS:DTSID="{FAE3E6F4-62DB-4DDD-8D91-D29C5EDE7718}" DTS:From="Package\SQL - Resoudre Chemin CSV Delta" DTS:LogicalAnd="True" DTS:ObjectName="C2" DTS:To="Package\SQL - Vider Brut CSV Delta" />
+    <DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[C3]" DTS:CreationName="" DTS:DTSID="{CC6492A0-321D-46C6-88FC-7BA20AFCC63D}" DTS:From="Package\SQL - Vider Brut CSV Delta" DTS:LogicalAnd="True" DTS:ObjectName="C3" DTS:To="Package\DFT - Extraire CSV vers Brut" />
+    <DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[C4]" DTS:CreationName="" DTS:DTSID="{F64BB8A0-A2ED-4C31-9FE5-BF2FE5E077C3}" DTS:From="Package\DFT - Extraire CSV vers Brut" DTS:LogicalAnd="True" DTS:ObjectName="C4" DTS:To="Package\SQL - Maj NumLigne CSV" />
+    <DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[C5]" DTS:CreationName="" DTS:DTSID="{585AECFA-1442-4EF4-A19D-C7F9CAFE3DC6}" DTS:From="Package\SQL - Maj NumLigne CSV" DTS:LogicalAnd="True" DTS:ObjectName="C5" DTS:To="Package\SQL - Qualite CSV Delta" />
+    <DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[C6]" DTS:CreationName="" DTS:DTSID="{A82994E6-A964-4856-AE13-9D7B7092C27C}" DTS:From="Package\SQL - Qualite CSV Delta" DTS:LogicalAnd="True" DTS:ObjectName="C6" DTS:To="Package\SQL - Charger Fait Promos Incremental" />
+    <DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[C7]" DTS:CreationName="" DTS:DTSID="{7C39866A-D6A9-49EA-87D5-3BBEE55DF818}" DTS:From="Package\SQL - Charger Fait Promos Incremental" DTS:LogicalAnd="True" DTS:ObjectName="C7" DTS:To="Package\SQL - Cloturer Run Incremental" />
+  </DTS:PrecedenceConstraints>
+</DTS:Executable>
