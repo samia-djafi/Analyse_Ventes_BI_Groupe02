@@ -1,0 +1,308 @@
+<#
+.SYNOPSIS
+    Lanceur unique de la Phase C ETL (OLTP + CSV -> Staging -> DWH).
+#>
+param(
+    [ValidateSet("Sql", "Ssis")]
+    [string]$Mode = "Sql",
+    [switch]$DeploySchema,
+    [switch]$RunTests,
+    [switch]$Incremental,
+    [string]$SuffixeTest = ""
+)
+
+$ErrorActionPreference = "Stop"
+
+$ScriptDir   = Split-Path -Parent $MyInvocation.MyCommand.Path
+$ProjectRoot = Split-Path -Parent $ScriptDir
+
+$ConfigLocal   = Join-Path $ScriptDir "config.local.ps1"
+$ConfigExample = Join-Path $ScriptDir "config.example.ps1"
+
+if (Test-Path $ConfigLocal) {
+    . $ConfigLocal
+    Write-Host "[CONFIG] Chargee depuis config.local.ps1"
+} elseif (Test-Path $ConfigExample) {
+    . $ConfigExample
+    Write-Host "[CONFIG] config.local.ps1 absent -> chargee depuis config.example.ps1"
+} else {
+    throw "Aucun fichier de configuration trouve dans $ScriptDir"
+}
+
+$Serveur      = $EtlConfig.ServeurSQL
+$BaseOLTP     = $EtlConfig.BaseOLTP
+$BaseStaging  = if ($SuffixeTest) { "$($EtlConfig.BaseStaging)$SuffixeTest" } else { $EtlConfig.BaseStaging }
+$BaseDWH      = if ($SuffixeTest) { "$($EtlConfig.BaseDWH)$SuffixeTest" } else { $EtlConfig.BaseDWH }
+$CsvPath      = Join-Path $ProjectRoot $EtlConfig.CheminCSV
+$ShaPath      = Join-Path $ProjectRoot $EtlConfig.CheminCSV_Sha256
+$FenetreJ     = [int]$EtlConfig.FenetrePromoJ
+$Reinit       = [int]$EtlConfig.AutoriserReinit
+
+# 0. Verification des prerequis (sqlcmd, SQL Server >= 2012, CSV + SHA-256)
+if (-not (Get-Command sqlcmd -ErrorAction SilentlyContinue)) {
+    throw "Prerequis manquant : 'sqlcmd' introuvable dans le PATH."
+}
+$verCheck = sqlcmd -S $Serveur -E -C -h -1 -W -Q "SET NOCOUNT ON; SELECT CAST(SERVERPROPERTY('ProductMajorVersion') AS INT);" 2>&1
+if ($LASTEXITCODE -ne 0) {
+    throw "Connexion SQL Server impossible sur '$Serveur' (authentification Windows) : $verCheck"
+}
+$majorVer = [int]($verCheck | Where-Object { $_ -match '^\d+$' } | Select-Object -First 1)
+if ($majorVer -lt 11) {
+    throw "SQL Server version >= 2012 (major >= 11) requise pour THROW. Version detectee : $majorVer"
+}
+Write-Host "[PREREQUIS] SQL Server v$majorVer OK sur '$Serveur' | Cibles : OLTP=$BaseOLTP, Staging=$BaseStaging, DWH=$BaseDWH"
+
+if (-not (Test-Path $CsvPath)) {
+    throw "Fichier CSV introuvable : $CsvPath"
+}
+if (Test-Path $ShaPath) {
+    $expectedHash = (Get-Content $ShaPath -Raw).Trim().Split()[0].ToLower()
+    $actualHash   = (Get-FileHash $CsvPath -Algorithm SHA256).Hash.ToLower()
+    if ($expectedHash -ne $actualHash) {
+        throw "Empreinte SHA-256 CSV invalide ! Attendue=$expectedHash, Obtenue=$actualHash"
+    }
+    Write-Host "[SHA256] Empreinte CSV verifiee : $actualHash"
+}
+
+# Helper d'execution SQL avec substitution dynamique des noms de bases (support _TEST et chemins avec espaces)
+function Invoke-SqlScriptFile {
+    param([string]$FilePath)
+    $raw = [System.IO.File]::ReadAllText($FilePath, [System.Text.Encoding]::UTF8)
+    if ($BaseOLTP -ne "Gr02_Ventes_OLTP")       { $raw = $raw.Replace("Gr02_Ventes_OLTP", $BaseOLTP) }
+    if ($BaseStaging -ne "Gr02_Ventes_Staging") { $raw = $raw.Replace("Gr02_Ventes_Staging", $BaseStaging) }
+    if ($BaseDWH -ne "Gr02_Ventes_DWH")         { $raw = $raw.Replace("Gr02_Ventes_DWH", $BaseDWH) }
+    $tmp = [System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), ("bi_etl_" + [System.Guid]::NewGuid().ToString("N") + ".sql"))
+    try {
+        [System.IO.File]::WriteAllText($tmp, $raw, (New-Object System.Text.UTF8Encoding($true)))
+        sqlcmd -S $Serveur -E -C -f 65001 -b -i $tmp
+        if ($LASTEXITCODE -ne 0) { throw "Echec execution script SQL : $FilePath" }
+    } finally {
+        if (Test-Path $tmp) { Remove-Item $tmp -Force -ErrorAction SilentlyContinue }
+    }
+}
+
+# 1. Deploiement optionnel des schemas & procedures
+if ($DeploySchema) {
+    if ($SuffixeTest) {
+        $dwhScript = Join-Path (Join-Path $ProjectRoot "Phase_B_Entrepot") "05_creation_dwh.sql"
+        Write-Host "[SQL] Deploiement DWH test ($BaseDWH)..."
+        Invoke-SqlScriptFile -FilePath $dwhScript
+        sqlcmd -S $Serveur -E -C -b -Q "USE [$BaseDWH]; ALTER DATABASE SCOPED CONFIGURATION SET IDENTITY_CACHE = OFF;"
+        if ($LASTEXITCODE -ne 0) { throw "Echec configuration IDENTITY_CACHE sur $BaseDWH" }
+    }
+    $scripts = @(
+        "07_creation_staging.sql",
+        "08_procedures_extraction.sql",
+        "09_procedures_qualite.sql",
+        "10_procedures_dimensions.sql",
+        "11_procedures_faits.sql",
+        "13_chargement_incremental.sql"
+    )
+    foreach ($s in $scripts) {
+        $p = Join-Path $ScriptDir $s
+        Write-Host "[SQL] Deploiement $s..."
+        Invoke-SqlScriptFile -FilePath $p
+    }
+}
+
+# 2. Mise a jour etl_config
+$csvEsc = $CsvPath.Replace("'", "''")
+$sqlCfg = @"
+USE [$BaseStaging];
+UPDATE dbo.etl_config SET valeur = N'$FenetreJ' WHERE cle = 'FENETRE_PROMO_JOURS';
+MERGE dbo.etl_config AS t
+USING (SELECT 'CHEMIN_CSV_RESOLU' AS cle, N'$csvEsc' AS val) AS s
+ON t.cle = s.cle
+WHEN MATCHED THEN UPDATE SET valeur = s.val
+WHEN NOT MATCHED THEN INSERT (cle, valeur, description) VALUES (s.cle, s.val, N'Chemin absolu CSV resolu dynamiquement au runtime');
+"@
+sqlcmd -S $Serveur -E -C -f 65001 -b -Q $sqlCfg
+if ($LASTEXITCODE -ne 0) { throw "Echec mise a jour etl_config" }
+
+# Helper lecture CSV cote client (SqlBulkCopy, aucune dependance aux droits NTFS de SQL Server)
+function Invoke-ClientCsvBulkCopy {
+    param(
+        [int]$RunId,
+        [string]$TargetCsvPath = $CsvPath,
+        [string]$TargetCsvLabel = $EtlConfig.CheminCSV
+    )
+    Add-Type -AssemblyName System.Data
+    Add-Type -AssemblyName Microsoft.VisualBasic
+
+    $dt = New-Object System.Data.DataTable
+    $cols = @(
+        @{Name="fichier_source";   Type=[string]},
+        @{Name="date_chargement";  Type=[datetime]},
+        @{Name="num_ligne";        Type=[int]},
+        @{Name="run_id";           Type=[int]},
+        @{Name="ref_application";  Type=[string]},
+        @{Name="code_produit";     Type=[string]},
+        @{Name="code_magasin";     Type=[string]},
+        @{Name="date_application"; Type=[string]},
+        @{Name="code_campagne";    Type=[string]},
+        @{Name="type_promotion";   Type=[string]},
+        @{Name="remise_pct";       Type=[string]},
+        @{Name="budget_da";        Type=[string]}
+    )
+    foreach ($c in $cols) { [void]$dt.Columns.Add($c.Name, $c.Type) }
+
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    $nowUtc = [DateTime]::UtcNow
+    $parser = New-Object Microsoft.VisualBasic.FileIO.TextFieldParser($TargetCsvPath, [System.Text.Encoding]::UTF8)
+    $parser.TextFieldType = [Microsoft.VisualBasic.FileIO.FieldType]::Delimited
+    $parser.SetDelimiters(";")
+    $parser.HasFieldsEnclosedInQuotes = $true
+    $parser.TrimWhiteSpace = $false
+
+    $lineNum = 0
+    if (-not $parser.EndOfData) { [void]$parser.ReadFields(); $lineNum = 1 } # en-tete
+    while (-not $parser.EndOfData) {
+        $lineNum++
+        $fields = $parser.ReadFields()
+        if ($fields.Length -ne 8) {
+            throw "Ligne CSV $lineNum invalide : $($fields.Length) colonnes au lieu de 8."
+        }
+        $row = $dt.NewRow()
+        $row["fichier_source"]   = $TargetCsvLabel
+        $row["date_chargement"]  = $nowUtc
+        $row["num_ligne"]        = $lineNum
+        $row["run_id"]           = $RunId
+        $row["ref_application"]  = $fields[0]
+        $row["code_produit"]     = $fields[1]
+        $row["code_magasin"]     = $fields[2]
+        $row["date_application"] = $fields[3]
+        $row["code_campagne"]    = $fields[4]
+        $row["type_promotion"]   = $fields[5]
+        $row["remise_pct"]       = $fields[6]
+        $row["budget_da"]        = $fields[7]
+        [void]$dt.Rows.Add($row)
+    }
+    $parser.Close()
+
+    $connStr = "Server=$Serveur;Database=$BaseStaging;Integrated Security=True;TrustServerCertificate=True;"
+    $conn = New-Object System.Data.SqlClient.SqlConnection($connStr)
+    $conn.Open()
+    try {
+        $cmdTrunc = $conn.CreateCommand()
+        $cmdTrunc.CommandText = "TRUNCATE TABLE dbo.brut_csv_campagnes_promo;"
+        [void]$cmdTrunc.ExecuteNonQuery()
+
+        $bulk = New-Object System.Data.SqlClient.SqlBulkCopy($conn)
+        $bulk.DestinationTableName = "dbo.brut_csv_campagnes_promo"
+        $bulk.BulkCopyTimeout = 120
+        foreach ($c in $cols) { [void]$bulk.ColumnMappings.Add($c.Name, $c.Name) }
+        $bulk.WriteToServer($dt)
+    } finally {
+        $conn.Close()
+    }
+    $sw.Stop()
+    $nb = $dt.Rows.Count
+    $ms = [int]$sw.ElapsedMilliseconds
+    $sqlLog = "USE [$BaseStaging]; EXEC dbo.usp_Log_Detail $RunId, N'EXTRACTION_CSV', N'brut_csv_campagnes_promo', N'CLIENT_SQLBULKCOPY_UTF8', $nb, $nb, 0, 0, 0, 0, $ms, 'SUCCES', N'Extraction CSV UTF-8 cote client (sans BULK INSERT serveur)';"
+    sqlcmd -S $Serveur -E -C -f 65001 -b -Q $sqlLog
+    if ($LASTEXITCODE -ne 0) { throw "Echec journalisation EXTRACTION_CSV" }
+    Write-Host "[CSV] $nb lignes chargees cote client (SqlBulkCopy) en $ms ms."
+}
+
+# 3. Execution selon le mode choisi
+if ($Mode -eq "Ssis") {
+    $dtexec = Get-Command dtexec -ErrorAction SilentlyContinue
+    if (-not $dtexec) {
+        throw "dtexec introuvable. Utilisez Visual Studio (F5 sur Pkg_01 puis Pkg_02) ou relancez avec '-Mode Sql'."
+    }
+    $ssisDir = Join-Path $ScriptDir "Gr02_Projet_SSIS"
+    if ($Incremental) {
+        $deltaRel = "00_sources\campagnes_promo_delta.csv"
+        $deltaAbs = Join-Path $ProjectRoot $deltaRel
+        if (-not (Test-Path $deltaAbs)) { throw "Fichier CSV Delta introuvable : $deltaAbs" }
+        $p3 = Join-Path $ssisDir "Pkg_03_Incremental_DWH.dtsx"
+        Write-Host "[SSIS] Execution incrementale (Pkg_03_Incremental_DWH) via dtexec..."
+        dtexec /F $p3 /SET "\Package.Variables[`$Package::ServeurSQL];$Serveur" /SET "\Package.Variables[`$Package::BaseStaging];$BaseStaging" /SET "\Package.Variables[`$Package::CheminCSVDelta];$deltaAbs"
+        if ($LASTEXITCODE -ne 0) {
+            throw "Echec dtexec sur Pkg_03 (code $LASTEXITCODE)."
+        }
+    } else {
+        $p1 = Join-Path $ssisDir "Pkg_01_Sources_Staging.dtsx"
+        $p2 = Join-Path $ssisDir "Pkg_02_Staging_DWH.dtsx"
+        Write-Host "[SSIS] Tentative d'execution via dtexec..."
+        dtexec /F $p1 /SET "\Package.Variables[`$Project::ServeurSQL];$Serveur" /SET "\Package.Variables[`$Project::BaseOLTP];$BaseOLTP" /SET "\Package.Variables[`$Project::BaseStaging];$BaseStaging" /SET "\Package.Variables[`$Project::CheminCSV];$CsvPath"
+        if ($LASTEXITCODE -ne 0) {
+            throw "Echec dtexec sur Pkg_01 (code $LASTEXITCODE). Si l'erreur est 0xC000F427 (runtime SSIS autonome absent pour Data Flows), executez Pkg_01 et Pkg_02 par F5 dans Visual Studio ou utilisez '-Mode Sql'."
+        }
+        dtexec /F $p2 /SET "\Package.Variables[`$Project::ServeurSQL];$Serveur" /SET "\Package.Variables[`$Project::BaseStaging];$BaseStaging" /SET "\Package.Variables[`$Project::BaseDWH];$BaseDWH" /SET "\Package.Variables[`$Project::AutoriserReinitDWH];$Reinit"
+        if ($LASTEXITCODE -ne 0) {
+            throw "Echec dtexec sur Pkg_02 (code $LASTEXITCODE)."
+        }
+    }
+} elseif ($Incremental) {
+    $deltaRel = "00_sources\campagnes_promo_delta.csv"
+    $deltaAbs = Join-Path $ProjectRoot $deltaRel
+    if (-not (Test-Path $deltaAbs)) { throw "Fichier CSV Delta introuvable : $deltaAbs" }
+    Write-Host "[ETL-INC] Demarrage du chargement incremental CSV Delta ($deltaRel)..."
+    $ridOut = sqlcmd -S $Serveur -E -C -h -1 -W -Q "SET NOCOUNT ON; USE [$BaseStaging]; DECLARE @rid INT; EXEC dbo.usp_Start_Run @parametres = N'mode=Sql_Incremental; csv_delta=$deltaRel; base_dwh=$BaseDWH', @run_id = @rid OUTPUT; SELECT @rid;"
+    if ($LASTEXITCODE -ne 0) { throw "Echec usp_Start_Run" }
+    $rid = [int]($ridOut | Where-Object { $_ -match '^\d+$' } | Select-Object -First 1)
+    Write-Host "[ETL-INC] RunId = $rid"
+
+    try {
+        sqlcmd -S $Serveur -E -C -f 65001 -b -Q "USE [$BaseStaging]; EXEC dbo.usp_Vider_Brut_CSV_Delta;"
+        if ($LASTEXITCODE -ne 0) { throw "Echec usp_Vider_Brut_CSV_Delta" }
+
+        Invoke-ClientCsvBulkCopy -RunId $rid -TargetCsvPath $deltaAbs -TargetCsvLabel $deltaRel
+
+        $sqlInc = @"
+USE [$BaseStaging];
+EXEC dbo.usp_Qualite_CSV_Vers_Propre @run_id = $rid, @mode_incremental = 1;
+EXEC dbo.usp_Charger_Fait_Promos_Incremental @run_id = $rid;
+EXEC dbo.usp_End_Run @run_id = $rid, @statut = 'SUCCES';
+"@
+        sqlcmd -S $Serveur -E -C -f 65001 -b -Q $sqlInc
+        if ($LASTEXITCODE -ne 0) { throw "Echec chargement incremental CSV Delta" }
+        Write-Host "[ETL-INC] Chargement incremental termine avec succes (RunId=$rid)."
+    } catch {
+        $errEsc = $_.Exception.Message.Replace("'", "''")
+        sqlcmd -S $Serveur -E -C -f 65001 -Q "USE [$BaseStaging]; EXEC dbo.usp_End_Run @run_id = $rid, @statut = 'ECHEC', @message_erreur = N'$errEsc';" | Out-Null
+        throw
+    }
+} else {
+    Write-Host "[ETL] Demarrage du run en mode Sql (lecture CSV cote client + procedures T-SQL)..."
+    $ridOut = sqlcmd -S $Serveur -E -C -h -1 -W -Q "SET NOCOUNT ON; USE [$BaseStaging]; DECLARE @rid INT; EXEC dbo.usp_Start_Run @parametres = N'mode=Sql; base_oltp=$BaseOLTP; base_dwh=$BaseDWH; autoriser_reinit=$Reinit', @run_id = @rid OUTPUT; SELECT @rid;"
+    if ($LASTEXITCODE -ne 0) { throw "Echec usp_Start_Run" }
+    $rid = [int]($ridOut | Where-Object { $_ -match '^\d+$' } | Select-Object -First 1)
+    Write-Host "[ETL] RunId = $rid"
+
+    try {
+        $sqlOltp = "USE [$BaseStaging]; EXEC dbo.usp_Extraire_OLTP_Vers_Brut @run_id = $rid, @base_oltp = N'$BaseOLTP';"
+        sqlcmd -S $Serveur -E -C -f 65001 -b -Q $sqlOltp
+        if ($LASTEXITCODE -ne 0) { throw "Echec usp_Extraire_OLTP_Vers_Brut" }
+
+        Invoke-ClientCsvBulkCopy -RunId $rid
+
+        $sqlRest = @"
+USE [$BaseStaging];
+EXEC dbo.usp_Qualite_OLTP_Vers_Propre @run_id = $rid;
+EXEC dbo.usp_Qualite_CSV_Vers_Propre  @run_id = $rid;
+EXEC dbo.usp_Vider_DWH @run_id = $rid, @autoriser_reinit = $Reinit;
+EXEC dbo.usp_Charger_Dimensions @run_id = $rid;
+EXEC dbo.usp_Charger_Fait_Ventes @run_id = $rid;
+EXEC dbo.usp_Charger_Fait_Promos @run_id = $rid;
+EXEC dbo.usp_Recalculer_RFM_Clients @run_id = $rid;
+EXEC dbo.usp_Reconciliation_Fin_Run @run_id = $rid;
+EXEC dbo.usp_End_Run @run_id = $rid, @statut = 'SUCCES';
+"@
+        sqlcmd -S $Serveur -E -C -f 65001 -b -Q $sqlRest
+        if ($LASTEXITCODE -ne 0) { throw "Echec etapes Qualite/DWH/Reconciliation" }
+        Write-Host "[ETL] Execution terminee avec succes (RunId=$rid)."
+    } catch {
+        $errEsc = $_.Exception.Message.Replace("'", "''")
+        sqlcmd -S $Serveur -E -C -f 65001 -Q "USE [$BaseStaging]; EXEC dbo.usp_End_Run @run_id = $rid, @statut = 'ECHEC', @message_erreur = N'$errEsc';" | Out-Null
+        throw
+    }
+}
+
+# 4. Tests assertifs optionnels
+if ($RunTests) {
+    $testScript = Join-Path $ScriptDir "12_tests_assertifs_etl.sql"
+    Write-Host "[TESTS] Execution des tests assertifs..."
+    Invoke-SqlScriptFile -FilePath $testScript
+}
