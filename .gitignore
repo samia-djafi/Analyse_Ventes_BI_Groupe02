@@ -1,0 +1,27 @@
+# Sauvegardes et fichiers bases SQL Server
+*.bak
+*.mdf
+*.ldf
+*.vs
+# Journaux d'exécution
+logs/
+
+# Environnement Python
+__pycache__/
+*.pyc
+.venv/
+
+# Secrets et configurations locales sensibles
+00_config/connexion.json
+.env
+Phase_C_ETL/config.local.ps1
+*.local.ps1
+
+# Artefacts Visual Studio / SSIS et sauvegardes locales
+Phase_C_ETL/Gr02_Projet_SSIS/obj/
+Phase_C_ETL/Gr02_Projet_SSIS/bin/
+Phase_C_ETL/Gr02_Projet_SSIS/.vs/
+*.dtproj.user
+*.user
+Phase_C_ETL_backup_*/
+Projet_SSIS_Gr02_backup_*/
