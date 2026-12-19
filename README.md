@@ -102,7 +102,7 @@ Consulter [`NOTICE_REPRODUCTION.md`](NOTICE_REPRODUCTION.md) pour les prérequis
 │   └── Gr02_Ventes_Cube/                      # Projet Visual Studio SSAS (.slnx, .dwproj, .ds, .dsv, 6 .dim, .cube)
 │
 └── Phase_E_Livrables/                         # Dossier livrables finaux
-    ├── TableauDeBord_Gr02.pdf                 # Export PDF du tableau de bord Power BI
+    ├── Gr02_TableauDeBord.pdf                 # Export PDF du tableau de bord Power BI
     ├── Gr02_Rapport_Projet_BI.pdf             # Rapport final du projet BI 02
     └── Gr02_PPT_Projet_BI.pptx                # Support de présentation orale
 ```
