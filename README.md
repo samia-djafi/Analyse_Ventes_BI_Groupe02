@@ -104,7 +104,7 @@ Consulter [`NOTICE_REPRODUCTION.md`](NOTICE_REPRODUCTION.md) pour les prérequis
 └── Phase_E_Livrables/                         # Dossier livrables finaux
     ├── Gr02_TableauDeBord.pdf                 # Export PDF du tableau de bord Power BI
     ├── Gr02_Rapport_Projet_BI.pdf             # Rapport final du projet BI 02
-    └── Gr02_PPT_Projet_BI.pptx                # Support de présentation orale
+    └── Gr02_Presentation_Projet_BI.pdf        # Support de présentation orale
 ```
 
 --- 
