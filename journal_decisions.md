@@ -39,7 +39,7 @@ Bilan extrait des tables d'audit `Gr02_Ventes_Staging.dbo.rejet_anomalies` et `G
 
 | Composant | Anomalie détectée | Correction appliquée | Décision |
 |---|---|---|---|
-| `Project.params`, `Pkg_01_Sources_Staging.dtsx`, `Pkg_03_Incremental_DWH.dtsx` | Chemins CSV relatifs (`00_sources\campagnes_promotionnelles_externes.csv` et `00_sources\campagnes_promo_delta.csv`) non résolus à l'ouverture/exécution sous Visual Studio SSDT | Remplacement par les chemins absolus (`D:\BI Projet\00_sources\...`) dans `CM_CSV_Campagnes`, les paramètres et `User::CheminCSVEffectif` | `DC-62` |
+| `Project.params`, `Pkg_01_Sources_Staging.dtsx`, `Pkg_03_Incremental_DWH.dtsx` | Chemins CSV dépendants du poste ou non résolus sous Visual Studio SSDT sans configuration | Chemins relatifs portables (`00_sources\campagnes_promotionnelles_externes.csv` et `00_sources\campagnes_promo_delta.csv`) résolus dynamiquement au runtime via `dbo.etl_config` (`CHEMIN_CSV_RESOLU`) | `DC-62` |
 
 ---
 # Journal des décisions de conception
