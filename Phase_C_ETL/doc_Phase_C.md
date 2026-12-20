@@ -14,7 +14,7 @@ Extraire de manière reproductible les deux sources (`Gr02_Ventes_OLTP` et `00_s
 ## 2. Travail réalisé
 - **Zone de staging à 3 couches :** `8` tables brutes (`brut_*`), `8` tables propres (`propre_*`), `rejet_anomalies`, `log_corrections`, `ref_regles_qualite` (`R01..R12`), `etl_runs`, `etl_details` et `etl_config`.
 - **Choix techniques justifiés (alignement TP) :**
-  - **SSIS (`Gr02_Projet_SSIS/GR02.slnx`) :** `2` packages (`Pkg_01_Sources_Staging.dtsx` et `Pkg_02_Staging_DWH.dtsx`) avec de vrais *Data Flows* (`DFT - Extraire OLTP vers Brut` 7 paires, `DFT - Extraire CSV vers Brut` *Flat File* UTF-8 avec redirection d'erreur, `5` `DFT - Charger Dim_*`), conformes aux TP4/TP5.
+  - **SSIS (`Gr02_Projet_SSIS/Gr02_Projet_SSIS.slnx`) :** `2` packages principaux (`Pkg_01_Sources_Staging.dtsx` et `Pkg_02_Staging_DWH.dtsx`) + `1` package incrémental (`Pkg_03_Incremental_DWH.dtsx`) avec de vrais *Data Flows* (`DFT - Extraire OLTP vers Brut` 7 paires, `DFT - Extraire CSV vers Brut` *Flat File* UTF-8 avec redirection d'erreur, `5` `DFT - Charger Dim_*`), conformes aux TP4/TP5.
   - **T-SQL ensembliste (`07..11`) :** porte les règles `R01..R12`, la désaccentuation (`fn_Normaliser_ASCII`), les calculs RFM (`PERCENTILE_CONT`) et les Lookups/chargements des faits (lisibilité, testabilité et performance ensembliste).
   - **Lecture CSV côté client (`SqlBulkCopy` / `Flat File Source`) :** supprime toute dépendance aux droits NTFS de SQL Server (`BULK INSERT` désactivé par défaut).
   - **Chargement non incrémental (initial) :** rechargement complet idempotent (`DELETE` ordre inverse FK + `RESEED` + `IDENTITY_CACHE = OFF`) justifié par la volumétrie légère (`300 429` lignes) et le caractère facultatif de l'incrémental (§ 5).
