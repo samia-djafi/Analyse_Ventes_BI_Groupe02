@@ -551,10 +551,14 @@ BEGIN
     SELECT @nb_rej  = COUNT(*) FROM dbo.rejet_anomalies WHERE source_nom = N'CSV_PROMO' AND action = 'REJETER' AND (@mode_incremental = 0 OR run_id = @run_id);
 
     SET @duree = DATEDIFF(MILLISECOND, @t0, SYSUTCDATETIME());
+    DECLARE @msg_bilan NVARCHAR(500) = CONCAT(
+        N'Bilan CSV : ', @nb_chargees, N' propres (dont ', @nb_corr, N' corrigees) + ',
+        @nb_quar, N' quarantaine + ', @nb_rej, N' rejets = ', @nb_lues
+    );
     EXEC dbo.usp_Log_Detail
         @run_id, N'QUALITE_CSV', N'propre_campagnes_promo', N'REGLES_R01_R12',
         @nb_lues, @nb_chargees, @nb_corr, @nb_quar, @nb_rej, 0, @duree, 'SUCCES',
-        N'Bilan CSV : valides + corrigees + quarantaine + rejets = 100';
+        @msg_bilan;
 END;
 GO
 
