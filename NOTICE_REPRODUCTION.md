@@ -75,7 +75,7 @@ Ce guide décrit la procédure complète pour reconstruire à l'identique l'ense
    ```powershell
    .\Phase_C_ETL\Executer_ETL_Phase_C.ps1 -Mode Sql -Incremental
    ```
-   *(Ne pas relancer `-RunTests` après `-Incremental` : `12_tests_assertifs_etl.sql` vérifie les compteurs stricts du chargement initial `100` / `89`.)*
+   *(Vous pouvez ensuite relancer `-RunTests` ou exécuter `12_tests_assertifs_etl.sql` : le Test 2 s'adapte dynamiquement au mode incrémental via `dbo.etl_watermark`.)*
 
 ## 8. Exécution des packages SSIS dans Visual Studio (`F5`) ou via `dtexec`
 Consulter `Phase_C_ETL/doc_Phase_C.md` pour le détail de l'architecture SSIS (`Phase_C_ETL/Gr02_Projet_SSIS/Gr02_Projet_SSIS.slnx`).
