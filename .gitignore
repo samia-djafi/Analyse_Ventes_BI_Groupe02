@@ -17,11 +17,15 @@ __pycache__/
 Phase_C_ETL/config.local.ps1
 *.local.ps1
 
-# Artefacts Visual Studio / SSIS et sauvegardes locales
+# Artefacts Visual Studio / SSIS / SSAS et sauvegardes locales
 Phase_C_ETL/Gr02_Projet_SSIS/obj/
 Phase_C_ETL/Gr02_Projet_SSIS/bin/
 Phase_C_ETL/Gr02_Projet_SSIS/.vs/
+Phase_D_Exploitation/Gr02_Ventes_Cube/obj/
+Phase_D_Exploitation/Gr02_Ventes_Cube/bin/
+Phase_D_Exploitation/Gr02_Ventes_Cube/.vs/
 *.dtproj.user
+*.dwproj.user
 *.user
 Phase_C_ETL_backup_*/
 Projet_SSIS_Gr02_backup_*/
