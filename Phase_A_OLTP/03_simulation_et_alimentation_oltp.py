@@ -4,12 +4,19 @@ Objectif  : Simulation reproductible des données de Gr02_Ventes_OLTP (Jan–Jui
 
 """
 
+import argparse
 import json
 import logging
+import os
 import re
 import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
+
+try:
+    import winreg
+except ImportError:  # pragma: no cover - non-Windows
+    winreg = None
 
 import numpy as np
 import pandas as pd
@@ -18,6 +25,15 @@ import pyodbc
 BASE_DIR = Path(__file__).resolve().parent.parent
 CONFIG_PATH = BASE_DIR / "00_config" / "simulation_config.json"
 CSV_PATH = BASE_DIR / "00_sources" / "campagnes_promotionnelles_externes.csv"
+LOCAL_PS_CONFIG_PATH = BASE_DIR / "Phase_C_ETL" / "config.local.ps1"
+
+PREFERRED_ODBC_DRIVERS = (
+    "ODBC Driver 18 for SQL Server",
+    "ODBC Driver 17 for SQL Server",
+    "ODBC Driver 13 for SQL Server",
+    "SQL Server Native Client 11.0",
+    "SQL Server",
+)
 
 
 def setup_logger() -> logging.Logger:
@@ -31,19 +47,216 @@ def setup_logger() -> logging.Logger:
     return logger
 
 
-def get_connection(cfg_db: dict) -> pyodbc.Connection:
-    conn_str = (
-        f"DRIVER={{{cfg_db['driver']}}};"
-        f"SERVER={cfg_db['server']};"
-        f"DATABASE={cfg_db['database']};"
-        f"Trusted_Connection={cfg_db['trusted_connection']};"
-        f"TrustServerCertificate={cfg_db['trust_server_certificate']};"
+def _dedupe(items: list[str]) -> list[str]:
+    seen: set[str] = set()
+    result: list[str] = []
+    for item in items:
+        val = (item or "").strip()
+        key = val.lower()
+        if val and key not in seen:
+            seen.add(key)
+            result.append(val)
+    return result
+
+
+def read_server_from_local_ps_config(path: Path = LOCAL_PS_CONFIG_PATH) -> str | None:
+    """Lit éventuellement ServeurSQL depuis Phase_C_ETL/config.local.ps1 si présent."""
+    if not path.is_file():
+        return None
+    try:
+        content = path.read_text(encoding="utf-8-sig")
+    except OSError:
+        return None
+    match = re.search(r'ServeurSQL\s*=\s*["\']([^"\']+)["\']', content)
+    return match.group(1).strip() if match else None
+
+
+def resolve_candidate_drivers(preferred_driver: str | None) -> list[str]:
+    """Retourne les pilotes ODBC SQL Server disponibles, par ordre de préférence."""
+    installed = pyodbc.drivers()
+    sql_drivers = [d for d in installed if "sql server" in d.lower()]
+    if not sql_drivers:
+        return [preferred_driver] if preferred_driver else []
+
+    ordered: list[str] = []
+    if preferred_driver and preferred_driver in sql_drivers:
+        ordered.append(preferred_driver)
+    for drv in PREFERRED_ODBC_DRIVERS:
+        if drv in sql_drivers:
+            ordered.append(drv)
+    ordered.extend(sorted(sql_drivers, reverse=True))
+    return _dedupe(ordered)
+
+
+def discover_local_sql_instances() -> list[str]:
+    """Découvre automatiquement les instances SQL Server locales installées (Windows)."""
+    instances: list[str] = []
+    if winreg is not None:
+        reg_path = r"SOFTWARE\Microsoft\Microsoft SQL Server\Instance Names\SQL"
+        access_flags = [winreg.KEY_READ]
+        for flag_name in ("KEY_WOW64_64KEY", "KEY_WOW64_32KEY"):
+            flag = getattr(winreg, flag_name, 0)
+            if flag:
+                access_flags.append(winreg.KEY_READ | flag)
+
+        seen_flags: set[int] = set()
+        for access in access_flags:
+            if access in seen_flags:
+                continue
+            seen_flags.add(access)
+            try:
+                with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, reg_path, 0, access) as key:
+                    idx = 0
+                    while True:
+                        try:
+                            name, _, _ = winreg.EnumValue(key, idx)
+                            idx += 1
+                            if name.upper() == "MSSQLSERVER":
+                                instances.append("localhost")
+                            else:
+                                instances.append(f"localhost\\{name}")
+                        except OSError:
+                            break
+            except OSError:
+                continue
+
+    instances.extend(["localhost", ".", "(local)", r"(localdb)\MSSQLLocalDB"])
+    return _dedupe(instances)
+
+
+def _build_conn_str(
+    driver: str,
+    server: str,
+    database: str,
+    trusted_connection: str,
+    trust_server_certificate: str,
+) -> str:
+    parts = [
+        f"DRIVER={{{driver}}}",
+        f"SERVER={server}",
+        f"DATABASE={database}",
+        f"Trusted_Connection={trusted_connection}",
+    ]
+    if any(tag in driver for tag in ("ODBC Driver 18", "ODBC Driver 17")):
+        parts.append(f"TrustServerCertificate={trust_server_certificate}")
+    return ";".join(parts) + ";"
+
+
+def get_connection(
+    cfg_db: dict,
+    logger: logging.Logger | None = None,
+    server_override: str | None = None,
+    driver_override: str | None = None,
+    database_override: str | None = None,
+) -> pyodbc.Connection:
+    """
+    Établit la connexion SQL Server de manière tolérante :
+    - Priorité : CLI (--server/--driver/--database) > variables d'env (SQL_SERVER/SQL_DRIVER/SQL_DATABASE)
+      > Phase_C_ETL/config.local.ps1 > 00_config/simulation_config.json > auto-découverte locale.
+    - Sélectionne automatiquement un pilote ODBC SQL Server installé.
+    - En l'absence de serveur explicite, essaie toutes les instances locales détectées
+      (par ex. localhost, localhost\\MSSQLSERVER01, localhost\\SQLEXPRESS, (localdb)\\MSSQLLocalDB).
+    """
+    database = (
+        database_override
+        or os.getenv("SQL_DATABASE")
+        or cfg_db["database"]
     )
-    conn = pyodbc.connect(conn_str, autocommit=False)
-    cur = conn.cursor()
-    cur.execute("SET DATEFORMAT ymd;")
-    cur.close()
-    return conn
+    trusted = cfg_db.get("trusted_connection", "yes")
+    trust_cert = cfg_db.get("trust_server_certificate", "yes")
+
+    explicit_server = (
+        server_override
+        or os.getenv("SQL_SERVER")
+        or os.getenv("MSSQL_SERVER")
+    )
+    preferred_driver = (
+        driver_override
+        or os.getenv("SQL_DRIVER")
+        or cfg_db.get("driver")
+    )
+    drivers = resolve_candidate_drivers(preferred_driver)
+    if not drivers:
+        raise RuntimeError(
+            "Aucun pilote ODBC pour SQL Server n'est installé sur ce poste. "
+            "Installez 'ODBC Driver 18 for SQL Server' (ou 17) puis relancez."
+        )
+
+    if explicit_server:
+        servers = [explicit_server.strip()]
+    else:
+        ps_server = read_server_from_local_ps_config()
+        servers = _dedupe(
+            ([ps_server] if ps_server else [])
+            + [cfg_db.get("server", "localhost")]
+            + discover_local_sql_instances()
+        )
+
+    if logger:
+        logger.info(
+            f"Recherche SQL Server (base='{database}') | serveurs={servers} | pilotes={drivers}"
+        )
+
+    server_with_master_only: list[tuple[str, str]] = []
+    errors: list[str] = []
+
+    for server in servers:
+        server_reachable = False
+        for driver in drivers:
+            conn_str = _build_conn_str(driver, server, database, trusted, trust_cert)
+            try:
+                conn = pyodbc.connect(conn_str, autocommit=False, timeout=5)
+                cur = conn.cursor()
+                cur.execute("SET DATEFORMAT ymd;")
+                cur.close()
+                if logger:
+                    logger.info(
+                        f"Connexion établie | server='{server}' | database='{database}' | driver='{driver}'"
+                    )
+                return conn
+            except pyodbc.Error as exc:
+                err_msg = str(exc)
+                errors.append(f"[{server} | {driver}] {err_msg}")
+                # Si la base cible est introuvable/inaccessible mais que l'instance répond,
+                # on vérifie master pour produire un diagnostic exact.
+                if not server_reachable and ("4060" in err_msg or "18456" in err_msg):
+                    master_str = _build_conn_str(driver, server, "master", trusted, trust_cert)
+                    try:
+                        mconn = pyodbc.connect(master_str, autocommit=True, timeout=4)
+                        mcur = mconn.cursor()
+                        mcur.execute("SELECT DB_ID(?);", (database,))
+                        db_exists = mcur.fetchone()[0] is not None
+                        mcur.close()
+                        mconn.close()
+                        server_reachable = True
+                        if not db_exists:
+                            server_with_master_only.append((server, driver))
+                        break
+                    except pyodbc.Error:
+                        pass
+
+    if server_with_master_only:
+        srv, drv = server_with_master_only[0]
+        raise RuntimeError(
+            f"SQL Server détecté sur '{srv}' (pilote '{drv}'), mais la base '{database}' "
+            f"n'existe pas encore sur cette instance.\n"
+            f"Exécutez d'abord le schéma OLTP :\n"
+            f'  sqlcmd -S "{srv}" -E -C -f 65001 -b -i Phase_A_OLTP\\01_creation_oltp.sql\n'
+            f"Puis relancez :\n"
+            f'  python Phase_A_OLTP\\03_simulation_et_alimentation_oltp.py --server "{srv}"'
+        )
+
+    details = "\n".join(f"  - {e}" for e in errors[:6])
+    extra = f"\n  (... et {len(errors) - 6} autre(s) tentative(s))" if len(errors) > 6 else ""
+    raise RuntimeError(
+        f"Impossible de se connecter à la base '{database}' sur les instances testées ({servers}).\n"
+        f"Vérifiez que :\n"
+        f"  1) Le service SQL Server est démarré (PowerShell : Get-Service *SQL*).\n"
+        f"  2) La base '{database}' existe (exécutez Phase_A_OLTP\\01_creation_oltp.sql).\n"
+        f"  3) Votre compte Windows a accès à l'instance SQL Server.\n"
+        f"  4) Vous pouvez forcer l'instance avec : --server \"localhost\\\\NOM_INSTANCE\"\n"
+        f"Détails des erreurs :\n{details}{extra}"
+    )
 
 
 def load_strict_valid_csv_promos(csv_path: Path, logger: logging.Logger) -> pd.DataFrame:
@@ -199,7 +412,30 @@ def build_reference_data(rng: np.random.Generator, nb_clients: int):
     return zones, magasins, categories, produits, clients
 
 
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Simulation reproductible et alimentation de Gr02_Ventes_OLTP."
+    )
+    parser.add_argument(
+        "--server",
+        default=None,
+        help="Instance SQL Server cible (ex: localhost, localhost\\MSSQLSERVER01, localhost\\SQLEXPRESS).",
+    )
+    parser.add_argument(
+        "--driver",
+        default=None,
+        help="Pilote ODBC SQL Server (auto-détecté par défaut).",
+    )
+    parser.add_argument(
+        "--database",
+        default=None,
+        help="Nom de la base OLTP cible (par défaut: valeur de simulation_config.json).",
+    )
+    return parser.parse_args()
+
+
 def main() -> None:
+    args = parse_args()
     t0 = time.perf_counter()
     logger = setup_logger()
     with open(CONFIG_PATH, "r", encoding="utf-8") as f:
@@ -234,7 +470,13 @@ def main() -> None:
         rng, cfg["volumetrie"]["nb_clients"]
     )
 
-    conn = get_connection(cfg["connexion_sql_server"])
+    conn = get_connection(
+        cfg["connexion_sql_server"],
+        logger=logger,
+        server_override=args.server,
+        driver_override=args.driver,
+        database_override=args.database,
+    )
     cur = conn.cursor()
     cur.fast_executemany = True
 
