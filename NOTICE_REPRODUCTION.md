@@ -1,4 +1,4 @@
-# Notice de reproduction – Projet BI (Phases A à D)
+# Notice de reproduction - Projet BI (Phases A à D)
 
 Ce guide explique simplement comment relancer tout le projet depuis zéro, étape par étape.  
 Pour chaque étape, j'ai indiqué la méthode manuelle (SSMS / Visual Studio) et, quand c'est possible, la commande PowerShell pour tout lancer plus vite.
