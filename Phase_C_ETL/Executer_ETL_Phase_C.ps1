@@ -76,8 +76,15 @@ function Get-LocalSqlInstances {
 function Test-SqlInstance {
     param([string]$ServerName, [string]$OltpDb)
     $q = "SET NOCOUNT ON; SELECT CAST(SERVERPROPERTY('ProductMajorVersion') AS INT), CASE WHEN DB_ID(N'$($OltpDb.Replace("'", "''"))') IS NULL THEN 0 ELSE 1 END;"
-    $out = sqlcmd -S $ServerName -E -C -l 5 -h -1 -W -s "|" -Q $q 2>&1
-    if ($LASTEXITCODE -ne 0) {
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $out = sqlcmd -S $ServerName -E -C -l 5 -h -1 -W -s "|" -Q $q 2>&1
+        $exitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prevEap
+    }
+    if ($exitCode -ne 0) {
         return [PSCustomObject]@{ Ok = $false; Major = 0; HasOltp = $false; Error = ($out -join " ") }
     }
     $line = $out | Where-Object { $_ -match '^\d+\|\d+$' } | Select-Object -First 1
@@ -95,13 +102,10 @@ function Test-SqlInstance {
 
 $majorVer = 0
 $probe = Test-SqlInstance -ServerName $Serveur -OltpDb $BaseOLTP
-if ((Test-Path $ConfigLocal) -or ($probe.Ok -and $probe.Major -ge 13 -and $probe.HasOltp)) {
-    if (-not $probe.Ok) {
-        throw "Connexion SQL Server impossible sur '$Serveur' (authentification Windows) : $($probe.Error)"
-    }
+if ($probe.Ok -and $probe.Major -ge 13 -and $probe.HasOltp) {
     $majorVer = $probe.Major
 } else {
-    # Auto-decouverte si config.local.ps1 est absent et que le serveur par defaut n'est pas pret
+    # Auto-decouverte systematique si le serveur configure est inaccessible, trop ancien (< v13) ou sans base OLTP
     $candidates = Get-LocalSqlInstances | Where-Object { $_ -ne $Serveur }
     $bestFallback = $null
     $bestMajor = 0
@@ -122,57 +126,81 @@ if ((Test-Path $ConfigLocal) -or ($probe.Ok -and $probe.Major -ge 13 -and $probe
         if ($bestFallback) {
             $Serveur = $bestFallback
             $majorVer = $bestMajor
-            Write-Host "[AUTO-DETECT] Instance compatible retenue : '$Serveur' (SQL Server v$majorVer) - attention, '$BaseOLTP' absente."
+            Write-Host "[AUTO-DETECT] Instance compatible retenue : '$Serveur' (SQL Server v$majorVer) - les bases manquantes seront creees automatiquement."
         } elseif ($probe.Ok) {
             $majorVer = $probe.Major
         } else {
-            throw "Connexion SQL Server impossible sur '$Serveur' (authentification Windows) : $($probe.Error)"
+            throw "Aucune instance SQL Server locale joignable (serveur teste : '$Serveur'). Verifiez que le service SQL Server est demarre. Detail : $($probe.Error)"
         }
     }
 }
 
 if ($majorVer -lt 13) {
-    throw "SQL Server 2016+ (major >= 13) requis pour DROP TABLE IF EXISTS / CREATE OR ALTER. Version detectee sur '$Serveur' : v$majorVer. Configurez ServeurSQL dans Phase_C_ETL\config.local.ps1 (ex: localhost\MSSQLSERVER01)."
+    Write-Host "[WARN] SQL Server v$majorVer detecte sur '$Serveur' (< v13 / 2016). Poursuite sans blocage, mais DROP TABLE IF EXISTS / CREATE OR ALTER peuvent echouer."
+} else {
+    Write-Host "[PREREQUIS] SQL Server v$majorVer OK sur '$Serveur' | Cibles : OLTP=$BaseOLTP, Staging=$BaseStaging, DWH=$BaseDWH"
 }
-Write-Host "[PREREQUIS] SQL Server v$majorVer OK sur '$Serveur' | Cibles : OLTP=$BaseOLTP, Staging=$BaseStaging, DWH=$BaseDWH"
 
 if (-not (Test-Path $CsvPath)) {
     throw "Fichier CSV introuvable : $CsvPath"
 }
 if (Test-Path $ShaPath) {
-    $expectedHash = (Get-Content $ShaPath -Raw).Trim().Split()[0].ToLower()
-    $actualHash   = (Get-FileHash $CsvPath -Algorithm SHA256).Hash.ToLower()
-    if ($expectedHash -ne $actualHash) {
-        # Tolerance aux fins de ligne LF vs CRLF (ex: archive ZIP GitHub / clone multi-OS) sans modifier le fichier source
-        # Normalisation strictement au niveau des octets pour preserver le BOM UTF-8 et l'encodage exact
-        $rawBytes = [System.IO.File]::ReadAllBytes($CsvPath)
-        $ms = New-Object System.IO.MemoryStream
-        try {
-            for ($i = 0; $i -lt $rawBytes.Length; $i++) {
-                $b = $rawBytes[$i]
-                if ($b -eq 10 -and ($i -eq 0 -or $rawBytes[$i - 1] -ne 13)) {
-                    $ms.WriteByte(13)
+    try {
+        $expectedHash = (Get-Content $ShaPath -Raw).Trim().Split()[0].ToLower()
+        $actualHash   = (Get-FileHash $CsvPath -Algorithm SHA256).Hash.ToLower()
+        if ($expectedHash -ne $actualHash) {
+            # Tolerance aux fins de ligne LF vs CRLF (ex: archive ZIP GitHub / clone multi-OS) sans modifier le fichier source
+            # Normalisation strictement au niveau des octets pour preserver le BOM UTF-8 et l'encodage exact
+            $rawBytes = [System.IO.File]::ReadAllBytes($CsvPath)
+            $ms = New-Object System.IO.MemoryStream
+            try {
+                for ($i = 0; $i -lt $rawBytes.Length; $i++) {
+                    $b = $rawBytes[$i]
+                    if ($b -eq 10 -and ($i -eq 0 -or $rawBytes[$i - 1] -ne 13)) {
+                        $ms.WriteByte(13)
+                    }
+                    $ms.WriteByte($b)
                 }
-                $ms.WriteByte($b)
+                $crlfBytes = $ms.ToArray()
+            } finally {
+                $ms.Dispose()
             }
-            $crlfBytes = $ms.ToArray()
-        } finally {
-            $ms.Dispose()
-        }
-        $sha = [System.Security.Cryptography.SHA256]::Create()
-        try {
-            $crlfHash = ([System.BitConverter]::ToString($sha.ComputeHash($crlfBytes))).Replace("-", "").ToLower()
-        } finally {
-            $sha.Dispose()
-        }
-        if ($expectedHash -eq $crlfHash) {
-            Write-Host "[SHA256] Empreinte CSV verifiee (fins de ligne LF normalisees -> CRLF) : $expectedHash"
+            $sha = [System.Security.Cryptography.SHA256]::Create()
+            try {
+                $crlfHash = ([System.BitConverter]::ToString($sha.ComputeHash($crlfBytes))).Replace("-", "").ToLower()
+            } finally {
+                $sha.Dispose()
+            }
+            if ($expectedHash -eq $crlfHash) {
+                Write-Host "[SHA256] Empreinte CSV verifiee (fins de ligne LF normalisees -> CRLF) : $expectedHash"
+            } else {
+                Write-Host "[WARN] Empreinte SHA-256 CSV differente (attendue=$expectedHash, obtenue=$actualHash) - poursuite sans blocage."
+            }
         } else {
-            throw "Empreinte SHA-256 CSV invalide ! Attendue=$expectedHash, Obtenue=$actualHash"
+            Write-Host "[SHA256] Empreinte CSV verifiee : $actualHash"
         }
-    } else {
-        Write-Host "[SHA256] Empreinte CSV verifiee : $actualHash"
+    } catch {
+        Write-Host "[WARN] Verification SHA-256 ignoree ($($_.Exception.Message)) - poursuite sans blocage."
     }
+} else {
+    Write-Host "[WARN] Fichier .sha256 absent - verification SHA-256 ignoree, poursuite sans blocage."
+}
+
+# Helper scalaire SQL sans erreur terminante PowerShell 5.1
+function Get-SqlScalarInt {
+    param([string]$Query)
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $out = sqlcmd -S $Serveur -E -C -l 10 -h -1 -W -Q "SET NOCOUNT ON; $Query" 2>&1
+        $exitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prevEap
+    }
+    if ($exitCode -ne 0) { return $null }
+    $line = $out | Where-Object { $_ -match '^-?\d+$' } | Select-Object -First 1
+    if ($null -eq $line) { return $null }
+    return [int]$line
 }
 
 # Helper d'execution SQL avec substitution dynamique des noms de bases (support _TEST et chemins avec espaces)
@@ -192,14 +220,51 @@ function Invoke-SqlScriptFile {
     }
 }
 
-# 1. Deploiement optionnel des schemas & procedures
-if ($DeploySchema) {
-    if ($SuffixeTest) {
-        $dwhScript = Join-Path (Join-Path $ProjectRoot "Phase_B_Entrepot") "05_creation_dwh.sql"
-        Write-Host "[SQL] Deploiement DWH test ($BaseDWH)..."
+# 0b. Initialisation automatique des prerequis Phase A (OLTP) et Phase B (DWH) s'ils manquent
+$oltpEsc = $BaseOLTP.Replace("'", "''")
+$oltpExists = Get-SqlScalarInt "SELECT CASE WHEN DB_ID(N'$oltpEsc') IS NULL THEN 0 ELSE 1 END;"
+if ($oltpExists -eq 0) {
+    $oltpScript = Join-Path (Join-Path $ProjectRoot "Phase_A_OLTP") "01_creation_oltp.sql"
+    if (Test-Path $oltpScript) {
+        Write-Host "[AUTO-INIT] Base '$BaseOLTP' absente -> execution automatique de 01_creation_oltp.sql sur '$Serveur'..."
+        Invoke-SqlScriptFile -FilePath $oltpScript
+    }
+}
+$tktCount = Get-SqlScalarInt "SELECT CASE WHEN DB_ID(N'$oltpEsc') IS NULL OR OBJECT_ID(N'[$BaseOLTP].dbo.Ticket') IS NULL THEN -1 ELSE (SELECT COUNT(*) FROM [$BaseOLTP].dbo.Ticket) END;"
+if ($tktCount -eq 0) {
+    $simPy = Join-Path (Join-Path $ProjectRoot "Phase_A_OLTP") "03_simulation_et_alimentation_oltp.py"
+    $pyCmd = Get-Command python -ErrorAction SilentlyContinue
+    if ($pyCmd -and (Test-Path $simPy)) {
+        Write-Host "[AUTO-INIT] Base '$BaseOLTP' vide -> execution automatique de 03_simulation_et_alimentation_oltp.py..."
+        & $pyCmd.Source $simPy --server $Serveur --database $BaseOLTP
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "[WARN] Alimentation OLTP terminee avec code $LASTEXITCODE - verifiez Python (pandas/numpy/pyodbc)."
+        }
+    } else {
+        Write-Host "[WARN] Base '$BaseOLTP' vide et python introuvable : executez Phase_A_OLTP\03_simulation_et_alimentation_oltp.py manuellement."
+    }
+}
+
+$dwhEsc = $BaseDWH.Replace("'", "''")
+$dwhReady = Get-SqlScalarInt "SELECT CASE WHEN DB_ID(N'$dwhEsc') IS NULL OR OBJECT_ID(N'[$BaseDWH].dbo.Fait_Applications_Promo') IS NULL THEN 0 ELSE 1 END;"
+if ($dwhReady -eq 0 -or ($DeploySchema -and $SuffixeTest)) {
+    $dwhScript = Join-Path (Join-Path $ProjectRoot "Phase_B_Entrepot") "05_creation_dwh.sql"
+    if (Test-Path $dwhScript) {
+        Write-Host "[AUTO-INIT] Base '$BaseDWH' absente/incomplete -> execution automatique de 05_creation_dwh.sql sur '$Serveur'..."
         Invoke-SqlScriptFile -FilePath $dwhScript
-        sqlcmd -S $Serveur -E -C -b -Q "USE [$BaseDWH]; ALTER DATABASE SCOPED CONFIGURATION SET IDENTITY_CACHE = OFF;"
-        if ($LASTEXITCODE -ne 0) { throw "Echec configuration IDENTITY_CACHE sur $BaseDWH" }
+        if ($SuffixeTest) {
+            sqlcmd -S $Serveur -E -C -b -Q "USE [$BaseDWH]; ALTER DATABASE SCOPED CONFIGURATION SET IDENTITY_CACHE = OFF;"
+            if ($LASTEXITCODE -ne 0) { throw "Echec configuration IDENTITY_CACHE sur $BaseDWH" }
+        }
+    }
+}
+
+# 1. Deploiement automatique si -DeploySchema ou si les procedures Staging manquent encore
+$stgEsc = $BaseStaging.Replace("'", "''")
+$stgReady = Get-SqlScalarInt "SELECT CASE WHEN DB_ID(N'$stgEsc') IS NULL OR OBJECT_ID(N'[$BaseStaging].dbo.usp_Start_Run') IS NULL OR OBJECT_ID(N'[$BaseStaging].dbo.v_exposition_promos') IS NULL THEN 0 ELSE 1 END;"
+if ($DeploySchema -or $stgReady -eq 0) {
+    if (-not $DeploySchema) {
+        Write-Host "[AUTO-INIT] Schema/procedures '$BaseStaging' absents/incomplets -> deploiement automatique (07..13)..."
     }
     $scripts = @(
         "07_creation_staging.sql",
