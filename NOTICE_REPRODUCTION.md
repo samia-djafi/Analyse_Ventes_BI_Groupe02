@@ -1,4 +1,4 @@
-# Notice de reproduction - Phase A (`Gr02_Ventes_OLTP`)
+# Notice de reproduction - Phase A --> D
 
 Ce guide décrit la procédure complète pour reconstruire à l'identique l'ensemble du projet BI 02 (Phases A à D) à partir de zéro.
 
