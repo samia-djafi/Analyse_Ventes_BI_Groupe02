@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Lanceur unique de la Phase C ETL (OLTP + CSV -> Staging -> DWH).
 #>
@@ -38,17 +38,101 @@ $ShaPath      = Join-Path $ProjectRoot $EtlConfig.CheminCSV_Sha256
 $FenetreJ     = [int]$EtlConfig.FenetrePromoJ
 $Reinit       = [int]$EtlConfig.AutoriserReinit
 
-# 0. Verification des prerequis (sqlcmd, SQL Server >= 2012, CSV + SHA-256)
+# 0. Verification des prerequis (sqlcmd, SQL Server >= 2016 / v13, CSV + SHA-256)
 if (-not (Get-Command sqlcmd -ErrorAction SilentlyContinue)) {
     throw "Prerequis manquant : 'sqlcmd' introuvable dans le PATH."
 }
-$verCheck = sqlcmd -S $Serveur -E -C -h -1 -W -Q "SET NOCOUNT ON; SELECT CAST(SERVERPROPERTY('ProductMajorVersion') AS INT);" 2>&1
-if ($LASTEXITCODE -ne 0) {
-    throw "Connexion SQL Server impossible sur '$Serveur' (authentification Windows) : $verCheck"
+
+function Get-LocalSqlInstances {
+    $list = @()
+    $regPaths = @(
+        "HKLM:\SOFTWARE\Microsoft\Microsoft SQL Server\Instance Names\SQL",
+        "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Microsoft SQL Server\Instance Names\SQL"
+    )
+    foreach ($rp in $regPaths) {
+        if (Test-Path $rp) {
+            $props = (Get-ItemProperty -Path $rp -ErrorAction SilentlyContinue).PSObject.Properties |
+                Where-Object { $_.Name -notmatch '^PS' }
+            foreach ($p in $props) {
+                if ($p.Name -eq "MSSQLSERVER") { $list += "localhost" }
+                else { $list += "localhost\$($p.Name)" }
+            }
+        }
+    }
+    $list += @("localhost", ".", "(local)", "(localdb)\MSSQLLocalDB")
+    # Deduplication insensible a la casse en conservant l'ordre
+    $seen = @{}
+    $unique = @()
+    foreach ($item in $list) {
+        $k = $item.ToLowerInvariant()
+        if (-not $seen.ContainsKey($k)) {
+            $seen[$k] = $true
+            $unique += $item
+        }
+    }
+    return $unique
 }
-$majorVer = [int]($verCheck | Where-Object { $_ -match '^\d+$' } | Select-Object -First 1)
-if ($majorVer -lt 11) {
-    throw "SQL Server version >= 2012 (major >= 11) requise pour THROW. Version detectee : $majorVer"
+
+function Test-SqlInstance {
+    param([string]$ServerName, [string]$OltpDb)
+    $q = "SET NOCOUNT ON; SELECT CAST(SERVERPROPERTY('ProductMajorVersion') AS INT), CASE WHEN DB_ID(N'$($OltpDb.Replace("'", "''"))') IS NULL THEN 0 ELSE 1 END;"
+    $out = sqlcmd -S $ServerName -E -C -l 5 -h -1 -W -s "|" -Q $q 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        return [PSCustomObject]@{ Ok = $false; Major = 0; HasOltp = $false; Error = ($out -join " ") }
+    }
+    $line = $out | Where-Object { $_ -match '^\d+\|\d+$' } | Select-Object -First 1
+    if (-not $line) {
+        return [PSCustomObject]@{ Ok = $false; Major = 0; HasOltp = $false; Error = ($out -join " ") }
+    }
+    $parts = $line.Split("|")
+    return [PSCustomObject]@{
+        Ok      = $true
+        Major   = [int]$parts[0]
+        HasOltp = ([int]$parts[1] -eq 1)
+        Error   = ""
+    }
+}
+
+$majorVer = 0
+$probe = Test-SqlInstance -ServerName $Serveur -OltpDb $BaseOLTP
+if ((Test-Path $ConfigLocal) -or ($probe.Ok -and $probe.Major -ge 13 -and $probe.HasOltp)) {
+    if (-not $probe.Ok) {
+        throw "Connexion SQL Server impossible sur '$Serveur' (authentification Windows) : $($probe.Error)"
+    }
+    $majorVer = $probe.Major
+} else {
+    # Auto-decouverte si config.local.ps1 est absent et que le serveur par defaut n'est pas pret
+    $candidates = Get-LocalSqlInstances | Where-Object { $_ -ne $Serveur }
+    $bestFallback = $null
+    $bestMajor = 0
+    foreach ($cand in $candidates) {
+        $p = Test-SqlInstance -ServerName $cand -OltpDb $BaseOLTP
+        if ($p.Ok -and $p.Major -ge 13 -and $p.HasOltp) {
+            Write-Host "[AUTO-DETECT] Instance retenue : '$cand' (SQL Server v$($p.Major), base '$BaseOLTP' trouvee)"
+            $Serveur = $cand
+            $majorVer = $p.Major
+            break
+        }
+        if ($p.Ok -and $p.Major -ge 13 -and $null -eq $bestFallback) {
+            $bestFallback = $cand
+            $bestMajor = $p.Major
+        }
+    }
+    if ($majorVer -eq 0) {
+        if ($bestFallback) {
+            $Serveur = $bestFallback
+            $majorVer = $bestMajor
+            Write-Host "[AUTO-DETECT] Instance compatible retenue : '$Serveur' (SQL Server v$majorVer) - attention, '$BaseOLTP' absente."
+        } elseif ($probe.Ok) {
+            $majorVer = $probe.Major
+        } else {
+            throw "Connexion SQL Server impossible sur '$Serveur' (authentification Windows) : $($probe.Error)"
+        }
+    }
+}
+
+if ($majorVer -lt 13) {
+    throw "SQL Server 2016+ (major >= 13) requis pour DROP TABLE IF EXISTS / CREATE OR ALTER. Version detectee sur '$Serveur' : v$majorVer. Configurez ServeurSQL dans Phase_C_ETL\config.local.ps1 (ex: localhost\MSSQLSERVER01)."
 }
 Write-Host "[PREREQUIS] SQL Server v$majorVer OK sur '$Serveur' | Cibles : OLTP=$BaseOLTP, Staging=$BaseStaging, DWH=$BaseDWH"
 
@@ -59,9 +143,36 @@ if (Test-Path $ShaPath) {
     $expectedHash = (Get-Content $ShaPath -Raw).Trim().Split()[0].ToLower()
     $actualHash   = (Get-FileHash $CsvPath -Algorithm SHA256).Hash.ToLower()
     if ($expectedHash -ne $actualHash) {
-        throw "Empreinte SHA-256 CSV invalide ! Attendue=$expectedHash, Obtenue=$actualHash"
+        # Tolerance aux fins de ligne LF vs CRLF (ex: archive ZIP GitHub / clone multi-OS) sans modifier le fichier source
+        # Normalisation strictement au niveau des octets pour preserver le BOM UTF-8 et l'encodage exact
+        $rawBytes = [System.IO.File]::ReadAllBytes($CsvPath)
+        $ms = New-Object System.IO.MemoryStream
+        try {
+            for ($i = 0; $i -lt $rawBytes.Length; $i++) {
+                $b = $rawBytes[$i]
+                if ($b -eq 10 -and ($i -eq 0 -or $rawBytes[$i - 1] -ne 13)) {
+                    $ms.WriteByte(13)
+                }
+                $ms.WriteByte($b)
+            }
+            $crlfBytes = $ms.ToArray()
+        } finally {
+            $ms.Dispose()
+        }
+        $sha = [System.Security.Cryptography.SHA256]::Create()
+        try {
+            $crlfHash = ([System.BitConverter]::ToString($sha.ComputeHash($crlfBytes))).Replace("-", "").ToLower()
+        } finally {
+            $sha.Dispose()
+        }
+        if ($expectedHash -eq $crlfHash) {
+            Write-Host "[SHA256] Empreinte CSV verifiee (fins de ligne LF normalisees -> CRLF) : $expectedHash"
+        } else {
+            throw "Empreinte SHA-256 CSV invalide ! Attendue=$expectedHash, Obtenue=$actualHash"
+        }
+    } else {
+        Write-Host "[SHA256] Empreinte CSV verifiee : $actualHash"
     }
-    Write-Host "[SHA256] Empreinte CSV verifiee : $actualHash"
 }
 
 # Helper d'execution SQL avec substitution dynamique des noms de bases (support _TEST et chemins avec espaces)
