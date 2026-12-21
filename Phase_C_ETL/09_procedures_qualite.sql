@@ -347,6 +347,8 @@ BEGIN
         est_date_ambigue   BIT           NOT NULL DEFAULT (0),
         est_date_corrigee  BIT           NOT NULL DEFAULT (0),
         est_code_corrige   BIT           NOT NULL DEFAULT (0),
+        est_num_corrige    BIT           NOT NULL DEFAULT (0),
+        est_ligne_vide     BIT           NOT NULL DEFAULT (0),
         code_regle_anom    VARCHAR(10)   NULL,
         action_anom        VARCHAR(20)   NULL,
         motif_anom         NVARCHAR(300) NULL
@@ -369,12 +371,28 @@ BEGIN
                b.code_campagne, ';', b.type_promotion, ';', b.remise_pct, ';', b.budget_da)
     FROM dbo.brut_csv_campagnes_promo b;
 
-    -- Comptage doublons Ref_Application (R01)
+    -- Marquage explicite des lignes entierement vides (evite le faux doublon R01)
+    UPDATE #eval
+    SET est_ligne_vide = 1
+    WHERE NULLIF(LTRIM(RTRIM(ISNULL(ref_raw, N''))), N'') IS NULL
+      AND NULLIF(LTRIM(RTRIM(ISNULL(prd_raw, N''))), N'') IS NULL
+      AND NULLIF(LTRIM(RTRIM(ISNULL(mag_raw, N''))), N'') IS NULL
+      AND NULLIF(LTRIM(RTRIM(ISNULL(dt_raw, N''))), N'') IS NULL
+      AND NULLIF(LTRIM(RTRIM(ISNULL(camp_raw, N''))), N'') IS NULL
+      AND NULLIF(LTRIM(RTRIM(ISNULL(type_raw, N''))), N'') IS NULL
+      AND NULLIF(LTRIM(RTRIM(ISNULL(remise_raw, N''))), N'') IS NULL
+      AND NULLIF(LTRIM(RTRIM(ISNULL(budget_raw, N''))), N'') IS NULL;
+
+    -- Comptage doublons Ref_Application (R01) - hors lignes vides
     UPDATE e
     SET cnt_ref = d.cnt
     FROM #eval e
     INNER JOIN (
-        SELECT ref_clean, COUNT(*) AS cnt FROM #eval GROUP BY ref_clean
+        SELECT ref_clean, COUNT(*) AS cnt
+        FROM #eval
+        WHERE est_ligne_vide = 0
+          AND NULLIF(ref_clean, '') IS NOT NULL
+        GROUP BY ref_clean
     ) d ON d.ref_clean = e.ref_clean;
 
     -- Verification referentiels OLTP (coherence OLTP / CSV, avec fallback DWH en mode incremental)
@@ -393,12 +411,17 @@ BEGIN
         WHERE e.mag_existe = 0;
     END;
 
-    -- Detection correction casse/espaces sur codes metier (R04)
+    -- Detection correction casse/espaces (incl. espaces de fin via DATALENGTH) sur codes metier (R04)
     UPDATE #eval
     SET est_code_corrige = 1
-    WHERE (prd_raw COLLATE French_BIN2 <> prd_clean COLLATE French_BIN2)
-       OR (mag_raw COLLATE French_BIN2 <> mag_clean COLLATE French_BIN2)
-       OR (ref_raw COLLATE French_BIN2 <> ref_clean COLLATE French_BIN2);
+    WHERE (ISNULL(prd_raw, N'') COLLATE French_BIN2 <> CAST(ISNULL(prd_clean, '') AS NVARCHAR(100)) COLLATE French_BIN2)
+       OR (DATALENGTH(ISNULL(prd_raw, N'')) <> DATALENGTH(CAST(ISNULL(prd_clean, '') AS NVARCHAR(100))))
+       OR (ISNULL(mag_raw, N'') COLLATE French_BIN2 <> CAST(ISNULL(mag_clean, '') AS NVARCHAR(100)) COLLATE French_BIN2)
+       OR (DATALENGTH(ISNULL(mag_raw, N'')) <> DATALENGTH(CAST(ISNULL(mag_clean, '') AS NVARCHAR(100))))
+       OR (ISNULL(ref_raw, N'') COLLATE French_BIN2 <> CAST(ISNULL(ref_clean, '') AS NVARCHAR(100)) COLLATE French_BIN2)
+       OR (DATALENGTH(ISNULL(ref_raw, N'')) <> DATALENGTH(CAST(ISNULL(ref_clean, '') AS NVARCHAR(100))))
+       OR (ISNULL(camp_raw, N'') COLLATE French_BIN2 <> CAST(ISNULL(camp_clean, '') AS NVARCHAR(100)) COLLATE French_BIN2)
+       OR (DATALENGTH(ISNULL(camp_raw, N'')) <> DATALENGTH(CAST(ISNULL(camp_clean, '') AS NVARCHAR(100))));
 
     -- Parsing dates :
     -- 1) Format ISO YYYY-MM-DD
@@ -451,6 +474,18 @@ BEGIN
              AND TRY_CAST(REPLACE(REPLACE(LTRIM(RTRIM(remise_raw)), ' ', ''), ',', '.') AS DECIMAL(12,4)) < 1
                 THEN 1
             ELSE 0
+        END,
+        est_num_corrige = CASE
+            WHEN (
+                TRY_CAST(REPLACE(REPLACE(LTRIM(RTRIM(remise_raw)), ' ', ''), ',', '.') AS DECIMAL(12,2)) BETWEEN 0 AND 100
+                AND (CHARINDEX(N',', ISNULL(remise_raw, N'')) > 0 OR CHARINDEX(N' ', LTRIM(RTRIM(ISNULL(remise_raw, N'')))) > 0)
+            )
+            OR (
+                TRY_CAST(REPLACE(REPLACE(LTRIM(RTRIM(budget_raw)), ' ', ''), ',', '.') AS DECIMAL(12,2)) >= 0
+                AND (CHARINDEX(N',', ISNULL(budget_raw, N'')) > 0 OR CHARINDEX(N' ', LTRIM(RTRIM(ISNULL(budget_raw, N'')))) > 0)
+            )
+                THEN 1
+            ELSE 0
         END;
 
     -- Comptage doublons semantiques (Produit, Magasin, Date_Application) (R01 etendu)
@@ -469,6 +504,8 @@ BEGIN
     -- Attribution de la regle d'anomalie (priorite deterministe)
     UPDATE #eval
     SET code_regle_anom = CASE
+            WHEN est_ligne_vide = 1 THEN 'R05'
+            WHEN NULLIF(ref_clean, '') IS NULL THEN 'R05'
             WHEN cnt_ref > 1 THEN 'R01'
             WHEN NULLIF(prd_clean, '') IS NULL OR prd_existe = 0 THEN 'R02'
             WHEN NULLIF(mag_clean, '') IS NULL OR mag_existe = 0 THEN 'R03'
@@ -476,7 +513,9 @@ BEGIN
             WHEN dt_clean IS NULL OR dt_clean < '2026-01-01' OR dt_clean > '2026-06-30' THEN 'R05'
             WHEN cnt_sem > 1 THEN 'R01'
             WHEN remise_clean IS NULL OR est_remise_decimale = 1 THEN 'R09'
-            WHEN NULLIF(camp_clean, '') IS NULL THEN 'R07'
+            WHEN NULLIF(camp_clean, '') IS NULL OR camp_clean NOT LIKE 'CAMP-[0-9][0-9]' THEN 'R07'
+            WHEN NULLIF(type_clean, N'') IS NULL
+              OR type_clean NOT IN (N'Coupon', N'Fidelite', N'Offre speciale', N'Remise') THEN 'R07'
             WHEN budget_clean IS NULL THEN 'R08'
             ELSE NULL
         END;
@@ -484,13 +523,22 @@ BEGIN
     UPDATE e
     SET action_anom = CASE
             WHEN e.est_remise_decimale = 1 AND e.code_regle_anom = 'R09' THEN 'QUARANTAINE'
+            WHEN e.est_ligne_vide = 1 OR (NULLIF(e.ref_clean, '') IS NULL AND e.code_regle_anom = 'R05') THEN 'REJETER'
             ELSE r.action
         END,
         motif_anom = CASE
+            WHEN e.est_ligne_vide = 1
+                THEN N'Ligne CSV entierement vide'
+            WHEN NULLIF(e.ref_clean, '') IS NULL AND e.code_regle_anom = 'R05'
+                THEN N'Ref_Application manquante ou vide'
             WHEN e.cnt_sem > 1 AND e.cnt_ref = 1 AND e.code_regle_anom = 'R01'
                 THEN N'Doublon semantique sur (Code_Produit, Code_Magasin, Date_Application) sous deux Ref_Application distinctes'
             WHEN e.est_remise_decimale = 1 AND e.code_regle_anom = 'R09'
                 THEN N'Remise_Pct ambigue dans ]0 ; 1[ (ratio decimal ex: 0.15 au lieu de 15 %)'
+            WHEN e.code_regle_anom = 'R07' AND NULLIF(e.camp_clean, '') IS NOT NULL AND e.camp_clean NOT LIKE 'CAMP-[0-9][0-9]'
+                THEN N'Code_Campagne hors format autorise (attendu : CAMP-XX)'
+            WHEN e.code_regle_anom = 'R07' AND (NULLIF(e.type_clean, N'') IS NULL OR e.type_clean NOT IN (N'Coupon', N'Fidelite', N'Offre speciale', N'Remise'))
+                THEN N'Type_Promotion manquant ou hors domaine autorise (Coupon, Fidelite, Offre speciale, Remise)'
             ELSE r.description
         END
     FROM #eval e
@@ -507,17 +555,42 @@ BEGIN
     INSERT INTO dbo.log_corrections (run_id, source_nom, num_ligne, code_regle, cle_metier, colonne_corrigee, valeur_origine, valeur_corrigee)
     SELECT @run_id, N'CSV_PROMO', num_ligne, 'R04', ref_clean, N'code_produit', prd_raw, prd_clean
     FROM #eval
-    WHERE code_regle_anom IS NULL AND (prd_raw COLLATE French_BIN2 <> prd_clean COLLATE French_BIN2);
+    WHERE code_regle_anom IS NULL
+      AND ((ISNULL(prd_raw, N'') COLLATE French_BIN2 <> CAST(ISNULL(prd_clean, '') AS NVARCHAR(100)) COLLATE French_BIN2)
+        OR (DATALENGTH(ISNULL(prd_raw, N'')) <> DATALENGTH(CAST(ISNULL(prd_clean, '') AS NVARCHAR(100)))));
 
     INSERT INTO dbo.log_corrections (run_id, source_nom, num_ligne, code_regle, cle_metier, colonne_corrigee, valeur_origine, valeur_corrigee)
     SELECT @run_id, N'CSV_PROMO', num_ligne, 'R04', ref_clean, N'code_magasin', mag_raw, mag_clean
     FROM #eval
-    WHERE code_regle_anom IS NULL AND (mag_raw COLLATE French_BIN2 <> mag_clean COLLATE French_BIN2);
+    WHERE code_regle_anom IS NULL
+      AND ((ISNULL(mag_raw, N'') COLLATE French_BIN2 <> CAST(ISNULL(mag_clean, '') AS NVARCHAR(100)) COLLATE French_BIN2)
+        OR (DATALENGTH(ISNULL(mag_raw, N'')) <> DATALENGTH(CAST(ISNULL(mag_clean, '') AS NVARCHAR(100)))));
 
     INSERT INTO dbo.log_corrections (run_id, source_nom, num_ligne, code_regle, cle_metier, colonne_corrigee, valeur_origine, valeur_corrigee)
     SELECT @run_id, N'CSV_PROMO', num_ligne, 'R04', ref_clean, N'ref_application', ref_raw, ref_clean
     FROM #eval
-    WHERE code_regle_anom IS NULL AND (ref_raw COLLATE French_BIN2 <> ref_clean COLLATE French_BIN2);
+    WHERE code_regle_anom IS NULL
+      AND ((ISNULL(ref_raw, N'') COLLATE French_BIN2 <> CAST(ISNULL(ref_clean, '') AS NVARCHAR(100)) COLLATE French_BIN2)
+        OR (DATALENGTH(ISNULL(ref_raw, N'')) <> DATALENGTH(CAST(ISNULL(ref_clean, '') AS NVARCHAR(100)))));
+
+    INSERT INTO dbo.log_corrections (run_id, source_nom, num_ligne, code_regle, cle_metier, colonne_corrigee, valeur_origine, valeur_corrigee)
+    SELECT @run_id, N'CSV_PROMO', num_ligne, 'R04', ref_clean, N'code_campagne', camp_raw, camp_clean
+    FROM #eval
+    WHERE code_regle_anom IS NULL
+      AND ((ISNULL(camp_raw, N'') COLLATE French_BIN2 <> CAST(ISNULL(camp_clean, '') AS NVARCHAR(100)) COLLATE French_BIN2)
+        OR (DATALENGTH(ISNULL(camp_raw, N'')) <> DATALENGTH(CAST(ISNULL(camp_clean, '') AS NVARCHAR(100)))));
+
+    INSERT INTO dbo.log_corrections (run_id, source_nom, num_ligne, code_regle, cle_metier, colonne_corrigee, valeur_origine, valeur_corrigee)
+    SELECT @run_id, N'CSV_PROMO', num_ligne, 'R04', ref_clean, N'remise_pct', remise_raw, CAST(remise_clean AS NVARCHAR(40))
+    FROM #eval
+    WHERE code_regle_anom IS NULL
+      AND (CHARINDEX(N',', ISNULL(remise_raw, N'')) > 0 OR CHARINDEX(N' ', LTRIM(RTRIM(ISNULL(remise_raw, N'')))) > 0);
+
+    INSERT INTO dbo.log_corrections (run_id, source_nom, num_ligne, code_regle, cle_metier, colonne_corrigee, valeur_origine, valeur_corrigee)
+    SELECT @run_id, N'CSV_PROMO', num_ligne, 'R04', ref_clean, N'budget_da', budget_raw, CAST(budget_clean AS NVARCHAR(40))
+    FROM #eval
+    WHERE code_regle_anom IS NULL
+      AND (CHARINDEX(N',', ISNULL(budget_raw, N'')) > 0 OR CHARINDEX(N' ', LTRIM(RTRIM(ISNULL(budget_raw, N'')))) > 0);
 
     INSERT INTO dbo.log_corrections (run_id, source_nom, num_ligne, code_regle, cle_metier, colonne_corrigee, valeur_origine, valeur_corrigee)
     SELECT @run_id, N'CSV_PROMO', num_ligne, 'R06', ref_clean, N'date_application', dt_raw, CONVERT(VARCHAR(10), dt_clean, 23)
@@ -530,6 +603,7 @@ BEGIN
     WHERE code_regle_anom IS NULL AND (type_raw COLLATE French_BIN2 <> type_clean COLLATE French_BIN2);
 
     -- Insertion dans la zone propre (propre_campagnes_promo)
+    -- Note : R12 (normalisation ASCII) est trace dans log_corrections sans basculer VALIDE_BRUT en CORRIGEE_ETL
     INSERT INTO dbo.propre_campagnes_promo (
         ref_application, code_produit, code_magasin, date_application,
         code_campagne, type_promotion, remise_pct, budget_da,
@@ -538,7 +612,7 @@ BEGIN
     SELECT
         ref_clean, prd_clean, mag_clean, dt_clean,
         camp_clean, type_clean, remise_clean, budget_clean,
-        CASE WHEN est_code_corrige = 1 OR est_date_corrigee = 1 THEN 'CORRIGEE_ETL' ELSE 'VALIDE_BRUT' END,
+        CASE WHEN est_code_corrige = 1 OR est_date_corrigee = 1 OR est_num_corrige = 1 THEN 'CORRIGEE_ETL' ELSE 'VALIDE_BRUT' END,
         num_ligne,
         @run_id
     FROM #eval
