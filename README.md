@@ -19,6 +19,7 @@ Concevoir une solution décisionnelle complète (OLTP, entrepôt multidimensionn
 |---|---|
 | Bases de données | SQL Server, T-SQL, SSMS |
 | ETL | SSIS, Visual Studio, Python |
+| OLAP / Cube multidimensionnel | SSAS, MDX |
 | Analyse et simulation | Python, pandas, NumPy |
 | Visualisation | Power BI Desktop |
 | Versionnement | Git, GitHub |
