@@ -222,11 +222,11 @@ function Invoke-SqlScriptFile {
 
 # 0b. Initialisation automatique des prerequis Phase A (OLTP) et Phase B (DWH) s'ils manquent
 $oltpEsc = $BaseOLTP.Replace("'", "''")
-$oltpExists = Get-SqlScalarInt "SELECT CASE WHEN DB_ID(N'$oltpEsc') IS NULL THEN 0 ELSE 1 END;"
-if ($oltpExists -eq 0) {
+$oltpReady = Get-SqlScalarInt "SELECT CASE WHEN DB_ID(N'$oltpEsc') IS NULL OR OBJECT_ID(N'[$BaseOLTP].dbo.Ticket') IS NULL OR OBJECT_ID(N'[$BaseOLTP].dbo.LigneVente') IS NULL THEN 0 ELSE 1 END;"
+if ($oltpReady -eq 0) {
     $oltpScript = Join-Path (Join-Path $ProjectRoot "Phase_A_OLTP") "01_creation_oltp.sql"
     if (Test-Path $oltpScript) {
-        Write-Host "[AUTO-INIT] Base '$BaseOLTP' absente -> execution automatique de 01_creation_oltp.sql sur '$Serveur'..."
+        Write-Host "[AUTO-INIT] Base '$BaseOLTP' absente/incomplete -> execution automatique de 01_creation_oltp.sql sur '$Serveur'..."
         Invoke-SqlScriptFile -FilePath $oltpScript
     }
 }
@@ -238,15 +238,15 @@ if ($tktCount -eq 0) {
         Write-Host "[AUTO-INIT] Base '$BaseOLTP' vide -> execution automatique de 03_simulation_et_alimentation_oltp.py..."
         & $pyCmd.Source $simPy --server $Serveur --database $BaseOLTP
         if ($LASTEXITCODE -ne 0) {
-            Write-Host "[WARN] Alimentation OLTP terminee avec code $LASTEXITCODE - verifiez Python (pandas/numpy/pyodbc)."
+            throw "Echec alimentation OLTP (code $LASTEXITCODE). Verifiez Python (pip install -r requirements.txt) et les pilotes ODBC SQL Server."
         }
     } else {
-        Write-Host "[WARN] Base '$BaseOLTP' vide et python introuvable : executez Phase_A_OLTP\03_simulation_et_alimentation_oltp.py manuellement."
+        throw "Base '$BaseOLTP' vide et python introuvable : installez Python puis executez Phase_A_OLTP\03_simulation_et_alimentation_oltp.py --server `"$Serveur`"."
     }
 }
 
 $dwhEsc = $BaseDWH.Replace("'", "''")
-$dwhReady = Get-SqlScalarInt "SELECT CASE WHEN DB_ID(N'$dwhEsc') IS NULL OR OBJECT_ID(N'[$BaseDWH].dbo.Fait_Applications_Promo') IS NULL THEN 0 ELSE 1 END;"
+$dwhReady = Get-SqlScalarInt "SELECT CASE WHEN DB_ID(N'$dwhEsc') IS NULL OR OBJECT_ID(N'[$BaseDWH].dbo.Dim_Date') IS NULL OR OBJECT_ID(N'[$BaseDWH].dbo.Fait_Ventes') IS NULL OR OBJECT_ID(N'[$BaseDWH].dbo.Fait_Applications_Promo') IS NULL THEN 0 ELSE 1 END;"
 if ($dwhReady -eq 0 -or ($DeploySchema -and $SuffixeTest)) {
     $dwhScript = Join-Path (Join-Path $ProjectRoot "Phase_B_Entrepot") "05_creation_dwh.sql"
     if (Test-Path $dwhScript) {
@@ -261,7 +261,7 @@ if ($dwhReady -eq 0 -or ($DeploySchema -and $SuffixeTest)) {
 
 # 1. Deploiement automatique si -DeploySchema ou si les procedures Staging manquent encore
 $stgEsc = $BaseStaging.Replace("'", "''")
-$stgReady = Get-SqlScalarInt "SELECT CASE WHEN DB_ID(N'$stgEsc') IS NULL OR OBJECT_ID(N'[$BaseStaging].dbo.usp_Start_Run') IS NULL OR OBJECT_ID(N'[$BaseStaging].dbo.v_exposition_promos') IS NULL THEN 0 ELSE 1 END;"
+$stgReady = Get-SqlScalarInt "SELECT CASE WHEN DB_ID(N'$stgEsc') IS NULL OR OBJECT_ID(N'[$BaseStaging].dbo.usp_Start_Run') IS NULL OR OBJECT_ID(N'[$BaseStaging].dbo.v_exposition_promos') IS NULL OR OBJECT_ID(N'[$BaseStaging].dbo.usp_Charger_Fait_Promos_Incremental') IS NULL THEN 0 ELSE 1 END;"
 if ($DeploySchema -or $stgReady -eq 0) {
     if (-not $DeploySchema) {
         Write-Host "[AUTO-INIT] Schema/procedures '$BaseStaging' absents/incomplets -> deploiement automatique (07..13)..."
@@ -427,7 +427,7 @@ if ($Mode -eq "Ssis") {
     $deltaAbs = Join-Path $ProjectRoot $deltaRel
     if (-not (Test-Path $deltaAbs)) { throw "Fichier CSV Delta introuvable : $deltaAbs" }
     Write-Host "[ETL-INC] Demarrage du chargement incremental CSV Delta ($deltaRel)..."
-    $ridOut = sqlcmd -S $Serveur -E -C -h -1 -W -Q "SET NOCOUNT ON; USE [$BaseStaging]; DECLARE @rid INT; EXEC dbo.usp_Start_Run @parametres = N'mode=Sql_Incremental; csv_delta=$deltaRel; base_dwh=$BaseDWH', @run_id = @rid OUTPUT; SELECT @rid;"
+    $ridOut = sqlcmd -S $Serveur -E -C -f 65001 -h -1 -W -Q "SET NOCOUNT ON; USE [$BaseStaging]; DECLARE @rid INT; EXEC dbo.usp_Start_Run @parametres = N'mode=Sql_Incremental; csv_delta=$deltaRel; base_dwh=$BaseDWH', @run_id = @rid OUTPUT; SELECT @rid;"
     if ($LASTEXITCODE -ne 0) { throw "Echec usp_Start_Run" }
     $rid = [int]($ridOut | Where-Object { $_ -match '^\d+$' } | Select-Object -First 1)
     Write-Host "[ETL-INC] RunId = $rid"
@@ -454,7 +454,7 @@ EXEC dbo.usp_End_Run @run_id = $rid, @statut = 'SUCCES';
     }
 } else {
     Write-Host "[ETL] Demarrage du run en mode Sql (lecture CSV cote client + procedures T-SQL)..."
-    $ridOut = sqlcmd -S $Serveur -E -C -h -1 -W -Q "SET NOCOUNT ON; USE [$BaseStaging]; DECLARE @rid INT; EXEC dbo.usp_Start_Run @parametres = N'mode=Sql; base_oltp=$BaseOLTP; base_dwh=$BaseDWH; autoriser_reinit=$Reinit', @run_id = @rid OUTPUT; SELECT @rid;"
+    $ridOut = sqlcmd -S $Serveur -E -C -f 65001 -h -1 -W -Q "SET NOCOUNT ON; USE [$BaseStaging]; DECLARE @rid INT; EXEC dbo.usp_Start_Run @parametres = N'mode=Sql; base_oltp=$BaseOLTP; base_dwh=$BaseDWH; autoriser_reinit=$Reinit', @run_id = @rid OUTPUT; SELECT @rid;"
     if ($LASTEXITCODE -ne 0) { throw "Echec usp_Start_Run" }
     $rid = [int]($ridOut | Where-Object { $_ -match '^\d+$' } | Select-Object -First 1)
     Write-Host "[ETL] RunId = $rid"

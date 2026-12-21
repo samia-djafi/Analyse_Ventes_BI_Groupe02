@@ -2,6 +2,8 @@
 
 Ce guide décrit la procédure complète pour reconstruire à l'identique l'ensemble du projet BI 02 (Phases A à D) à partir de zéro.
 
+# Notice de reproduction - Phase A 
+
 ## 1. Vérification de l'environnement
 1. Vérifier que SQL Server (`localhost`) est démarré et accessible avec l'authentification Windows (`SSPI`).
 2. Installer les dépendances Python depuis la racine du projet (`requirements.txt` : `pandas==3.1.0`, `numpy==2.5.4`, `pyodbc==5.5.0`) :
@@ -71,14 +73,13 @@ Ce guide décrit la procédure complète pour reconstruire à l'identique l'ense
   - **DWH** : `Dim_Date=182`, `Dim_Produit=61`, `Dim_Magasin=13`, `Dim_Client=4 001` (`1 465 / 1 405 / 1 068 / 62 / 1`), `Dim_Campagne=10`, `Dim_Type_Promotion=5`, `Fait_Ventes=300 429` (`522 778 503,50 DA`, `601 272` unités), `Fait_Applications_Promo=89`.
   - **Empreintes `CHECKSUM_AGG(BINARY_CHECKSUM(*))`** : `Dim_Campagne -1560979694`, `Dim_Client 259150078`, `Dim_Date -691017632`, `Dim_Magasin -947352494`, `Dim_Produit -924208626`, `Dim_Type_Promotion 2123183887`, `Fait_Applications_Promo -30380297`, `Fait_Ventes -2030231577`.
 
-3. *(Approfondissement facultatif — Chargement incrémental)* Après un chargement initial réussi, pour injecter le lot delta (`00_sources/campagnes_promo_delta.csv`, `10` lignes `PRO-101..PRO-110`) sans vider le DWH :
+3. *(Approfondissement facultatif - Chargement incrémental)* Après un chargement initial réussi, pour injecter le lot delta (`00_sources/campagnes_promo_delta.csv`, `10` lignes `PRO-101..PRO-110`) sans vider le DWH :
    ```powershell
    .\Phase_C_ETL\Executer_ETL_Phase_C.ps1 -Mode Sql -Incremental
    ```
-   *(Vous pouvez ensuite relancer `-RunTests` ou exécuter `12_tests_assertifs_etl.sql` : le Test 2 s'adapte dynamiquement au mode incrémental via `dbo.etl_watermark`.)*
 
 ## 8. Exécution des packages SSIS dans Visual Studio (`F5`) ou via `dtexec`
-Consulter `Phase_C_ETL/doc_Phase_C.md` pour le détail de l'architecture SSIS (`Phase_C_ETL/Gr02_Projet_SSIS/Gr02_Projet_SSIS.slnx`).
+
 1. Exécuter `Pkg_01_Sources_Staging.dtsx` puis `Pkg_02_Staging_DWH.dtsx` (via `F5` dans Visual Studio après déploiement des scripts `07..11` et `13`, ou via `.\Phase_C_ETL\Executer_ETL_Phase_C.ps1 -Mode Ssis` si le runtime SSIS autonome est installé).
    *(Note : dans `Project.params`, `Pkg_01` et `Pkg_03`, les chemins par défaut sont relatifs (`00_sources\...`) et résolus dynamiquement via `dbo.etl_config` (`CHEMIN_CSV_RESOLU`) initialisé par `Executer_ETL_Phase_C.ps1`.)*
 2. *(Optionnel)* `Pkg_03_Incremental_DWH.dtsx` (ou `-Mode Ssis -Incremental`) exécute le chargement incrémental sur `00_sources/campagnes_promo_delta.csv`.
