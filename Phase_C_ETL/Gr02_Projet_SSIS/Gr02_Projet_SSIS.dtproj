@@ -12,7 +12,7 @@
   <DataSourceViews />
   <DeploymentModelSpecificContent>
     <Manifest>
-      <SSIS:Project SSIS:ProtectionLevel="EncryptSensitiveWithUserKey" xmlns:SSIS="www.microsoft.com/SqlServer/SSIS">
+      <SSIS:Project SSIS:ProtectionLevel="DontSaveSensitive" xmlns:SSIS="www.microsoft.com/SqlServer/SSIS">
         <SSIS:Properties>
           <SSIS:Property SSIS:Name="ID">{e4d283f9-e7e9-497c-aef5-3bbb718bb534}</SSIS:Property>
           <SSIS:Property SSIS:Name="Name">Gr02_Projet_SSIS</SSIS:Property>
@@ -26,7 +26,6 @@
           <SSIS:Property SSIS:Name="CreatorComputerName">DESKTOP-6U93SOA</SSIS:Property>
           <SSIS:Property SSIS:Name="Description">
           </SSIS:Property>
-          <SSIS:Property SSIS:Name="PasswordVerifier" SSIS:Sensitive="1">AQAAANCMnd8BFdERjHoAwE/Cl+sBAAAA5EPbQCGo+UKOI85Vjg8KwAAAAAACAAAAAAAQZgAAAAEAACAAAACPl4ZHBGVJHWd2N9m22ViJf6Algx+DxFtSLKlwF1kO+AAAAAAOgAAAAAIAACAAAADck/mDaxZD63mmuiXftAg8JIdPO/pm6FLTMQ4Hu/FnM5AAAADoIwbJvhbg4FKlLIdnSpzxz6lWZyft8jNWylCAxyG7LjV6X5Gmxj34oWJgrX4skC2rjttEdF37QnrK78e2oSMUkqc37mqajko8nIqBa1u0oSDKFwZ+IbY7qyK/eLlqA2GWv0yOrvdPSNHf+dWC23v9oRxDM1Bu/mdKVbkc/mKUuYYDUtRuEnuXV4lATnEetctAAAAAM5rg/VcZqwrCKJpDN5DoUg8yCBahStuoRdvc+UxpYURrxrc5HbgkiTeHwMmSo1c+JQeTMkPiKRhxKXMFEFvUzQ==</SSIS:Property>
           <SSIS:Property SSIS:Name="FormatVersion">1</SSIS:Property>
         </SSIS:Properties>
         <SSIS:Packages>
@@ -509,7 +508,7 @@
                 <SSIS:Property SSIS:Name="PackageFormatVersion">8</SSIS:Property>
                 <SSIS:Property SSIS:Name="Description">
                 </SSIS:Property>
-                <SSIS:Property SSIS:Name="ProtectionLevel">1</SSIS:Property>
+                <SSIS:Property SSIS:Name="ProtectionLevel">0</SSIS:Property>
               </SSIS:Properties>
               <SSIS:Parameters>
                 <SSIS:Parameter SSIS:Name="BaseOLTP">
@@ -1031,7 +1030,7 @@
                 <SSIS:Property SSIS:Name="PackageFormatVersion">8</SSIS:Property>
                 <SSIS:Property SSIS:Name="Description">
                 </SSIS:Property>
-                <SSIS:Property SSIS:Name="ProtectionLevel">1</SSIS:Property>
+                <SSIS:Property SSIS:Name="ProtectionLevel">0</SSIS:Property>
               </SSIS:Properties>
               <SSIS:Parameters>
                 <SSIS:Parameter SSIS:Name="AutoriserReinit">
@@ -1370,7 +1369,7 @@
                 <SSIS:Property SSIS:Name="VersionGUID">{729241A2-2005-455F-9A7E-172CE66A8B21}</SSIS:Property>
                 <SSIS:Property SSIS:Name="PackageFormatVersion">8</SSIS:Property>
                 <SSIS:Property SSIS:Name="Description">Chargement incremental CSV Delta vers Staging et DWH</SSIS:Property>
-                <SSIS:Property SSIS:Name="ProtectionLevel">1</SSIS:Property>
+                <SSIS:Property SSIS:Name="ProtectionLevel">0</SSIS:Property>
               </SSIS:Properties>
               <SSIS:Parameters />
             </SSIS:PackageMetaData>

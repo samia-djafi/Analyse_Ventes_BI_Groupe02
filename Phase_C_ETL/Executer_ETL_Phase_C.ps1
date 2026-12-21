@@ -148,19 +148,32 @@ function Invoke-ClientCsvBulkCopy {
 
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
     $nowUtc = [DateTime]::UtcNow
-    $parser = New-Object Microsoft.VisualBasic.FileIO.TextFieldParser($TargetCsvPath, [System.Text.Encoding]::UTF8)
-    $parser.TextFieldType = [Microsoft.VisualBasic.FileIO.FieldType]::Delimited
-    $parser.SetDelimiters(";")
-    $parser.HasFieldsEnclosedInQuotes = $true
-    $parser.TrimWhiteSpace = $false
-
     $lineNum = 0
-    if (-not $parser.EndOfData) { [void]$parser.ReadFields(); $lineNum = 1 } # en-tete
-    while (-not $parser.EndOfData) {
-        $lineNum++
-        $fields = $parser.ReadFields()
-        if ($fields.Length -ne 8) {
-            throw "Ligne CSV $lineNum invalide : $($fields.Length) colonnes au lieu de 8."
+    $rawLines = [System.IO.File]::ReadAllLines($TargetCsvPath, [System.Text.Encoding]::UTF8)
+    if ($rawLines.Length -gt 0) { $lineNum = 1 } # en-tete ignore (ligne physique 1)
+    for ($i = 1; $i -lt $rawLines.Length; $i++) {
+        $lineNum = $i + 1
+        $rawLine = $rawLines[$i]
+        if ([string]::IsNullOrWhiteSpace($rawLine)) {
+            # Conserve la ligne vide en zone brute pour tracabilite/rejet explicite sans decaler num_ligne
+            $fields = @("", "", "", "", "", "", "", "")
+        } else {
+            $sr = New-Object System.IO.StringReader($rawLine)
+            $lineParser = New-Object Microsoft.VisualBasic.FileIO.TextFieldParser($sr)
+            $lineParser.TextFieldType = [Microsoft.VisualBasic.FileIO.FieldType]::Delimited
+            $lineParser.SetDelimiters(";")
+            $lineParser.HasFieldsEnclosedInQuotes = $true
+            $lineParser.TrimWhiteSpace = $false
+            try {
+                $fields = $lineParser.ReadFields()
+            } finally {
+                $lineParser.Close()
+                $sr.Dispose()
+            }
+            if ($null -eq $fields -or $fields.Length -ne 8) {
+                $cnt = if ($null -eq $fields) { 0 } else { $fields.Length }
+                throw "Ligne CSV $lineNum invalide : $cnt colonnes au lieu de 8."
+            }
         }
         $row = $dt.NewRow()
         $row["fichier_source"]   = $TargetCsvLabel
@@ -177,7 +190,6 @@ function Invoke-ClientCsvBulkCopy {
         $row["budget_da"]        = $fields[7]
         [void]$dt.Rows.Add($row)
     }
-    $parser.Close()
 
     $connStr = "Server=$Serveur;Database=$BaseStaging;Integrated Security=True;TrustServerCertificate=True;"
     $conn = New-Object System.Data.SqlClient.SqlConnection($connStr)
@@ -225,11 +237,11 @@ if ($Mode -eq "Ssis") {
         $p1 = Join-Path $ssisDir "Pkg_01_Sources_Staging.dtsx"
         $p2 = Join-Path $ssisDir "Pkg_02_Staging_DWH.dtsx"
         Write-Host "[SSIS] Tentative d'execution via dtexec..."
-        dtexec /F $p1 /SET "\Package.Variables[`$Project::ServeurSQL];$Serveur" /SET "\Package.Variables[`$Project::BaseOLTP];$BaseOLTP" /SET "\Package.Variables[`$Project::BaseStaging];$BaseStaging" /SET "\Package.Variables[`$Project::CheminCSV];$CsvPath"
+        dtexec /F $p1 /SET "\Package.Variables[`$Package::ServeurSQL];$Serveur" /SET "\Package.Variables[`$Package::BaseOLTP];$BaseOLTP" /SET "\Package.Variables[`$Package::BaseStaging];$BaseStaging" /SET "\Package.Variables[`$Package::CheminCSV];$CsvPath"
         if ($LASTEXITCODE -ne 0) {
             throw "Echec dtexec sur Pkg_01 (code $LASTEXITCODE). Si l'erreur est 0xC000F427 (runtime SSIS autonome absent pour Data Flows), executez Pkg_01 et Pkg_02 par F5 dans Visual Studio ou utilisez '-Mode Sql'."
         }
-        dtexec /F $p2 /SET "\Package.Variables[`$Project::ServeurSQL];$Serveur" /SET "\Package.Variables[`$Project::BaseStaging];$BaseStaging" /SET "\Package.Variables[`$Project::BaseDWH];$BaseDWH" /SET "\Package.Variables[`$Project::AutoriserReinitDWH];$Reinit"
+        dtexec /F $p2 /SET "\Package.Variables[`$Package::ServeurSQL];$Serveur" /SET "\Package.Variables[`$Package::BaseStaging];$BaseStaging" /SET "\Package.Variables[`$Package::BaseDWH];$BaseDWH" /SET "\Package.Variables[`$Package::AutoriserReinit];$Reinit"
         if ($LASTEXITCODE -ne 0) {
             throw "Echec dtexec sur Pkg_02 (code $LASTEXITCODE)."
         }

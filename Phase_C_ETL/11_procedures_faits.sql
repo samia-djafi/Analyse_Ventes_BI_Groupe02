@@ -381,6 +381,20 @@ BEGIN
     SELECT @max_id = ISNULL(MAX(id_fait_promo), 0) FROM Gr02_Ventes_DWH.dbo.Fait_Applications_Promo;
     DBCC CHECKIDENT (N'Gr02_Ventes_DWH.dbo.Fait_Applications_Promo', RESEED, @max_id) WITH NO_INFOMSGS;
 
+    -- Realignement du watermark CSV apres un rechargement complet (evite un faux mode INCREMENTAL dans 12_tests_assertifs_etl.sql)
+    IF OBJECT_ID(N'dbo.etl_watermark', N'U') IS NOT NULL
+    BEGIN
+        DECLARE @max_ref_full NVARCHAR(100) = (
+            SELECT MAX(ref_application)
+            FROM Gr02_Ventes_DWH.dbo.Fait_Applications_Promo
+        );
+        UPDATE dbo.etl_watermark
+        SET dernier_code   = COALESCE(@max_ref_full, N'PRO-000'),
+            dernier_run_id = @run_id,
+            date_maj       = SYSUTCDATETIME()
+        WHERE source_nom = N'CSV_CAMPAGNES_PROMO';
+    END;
+
     DECLARE @duree INT = DATEDIFF(MILLISECOND, @t0, SYSUTCDATETIME());
     DECLARE @msg NVARCHAR(500) = CONCAT(
         N'Ventes=', @dwh_lignes, N' (CA=', @dwh_ca, N' DA, 0 double comptage) | ',

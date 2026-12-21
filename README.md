@@ -25,12 +25,12 @@ Concevoir une solution décisionnelle complète (OLTP, entrepôt multidimensionn
 
 ## Architecture du projet
 
-Le projet est organisé en quatre phases :
+Le projet est organisé en quatre phases techniques (complétées par les livrables finaux dans `Phase_E_Livrables/`) :
 
 | Phase | Description |
 |---|---|
 | **A - OLTP** | Modélisation, création et simulation de la base opérationnelle. |
-| **B - Entrepôt de données** | Modèle multidimensionnel en constellation : 2 tables de faits et 6 dimensions conformes. |
+| **B - Entrepôt de données** | Modèle multidimensionnel en constellation : 2 tables de faits et 6 dimensions (dont 3 conformes : `Date`, `Produit`, `Magasin`). |
 | **C - ETL** | Extraction, staging, contrôles qualité, transformation et chargement des données. |
 | **D - Exploitation** | Requêtes analytiques, KPI, tableau de bord Power BI et recommandations. |
 
