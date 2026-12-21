@@ -108,7 +108,7 @@ Consulter `Phase_D_Exploitation/doc_Phase_D_Exploitation.md` pour la synthèse c
    powershell -ExecutionPolicy Bypass -File "Phase_D_Exploitation\17_deploiement_cube_ssas.ps1"
    ```
    *(Le projet Visual Studio SSAS équivalent est disponible dans `Phase_D_Exploitation/Gr02_Ventes_Cube/Gr02_Ventes_Cube.slnx`.)*
-2. Vérifier le cube en MDX automatiquement (`4` requêtes de contrôle) :
+2. Vérifier le cube en MDX automatiquement (`6` requêtes de contrôle) :
    ```powershell
    powershell -ExecutionPolicy Bypass -File "Phase_D_Exploitation\19_verifier_cube_mdx.ps1"
    ```
