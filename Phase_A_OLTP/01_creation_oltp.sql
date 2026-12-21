@@ -180,12 +180,9 @@ WHERE object_id IN (SELECT object_id FROM sys.tables WHERE is_ms_shipped = 0)
   AND is_unique_constraint = 0;
 
 SELECT t.name AS table_name,
-       COUNT(DISTINCT fk.object_id) AS nb_fk,
-       COUNT(DISTINCT cc.object_id) AS nb_check
+       (SELECT COUNT(*) FROM sys.foreign_keys fk WHERE fk.parent_object_id = t.object_id) AS nb_fk,
+       (SELECT COUNT(*) FROM sys.check_constraints cc WHERE cc.parent_object_id = t.object_id) AS nb_check
 FROM sys.tables t
-LEFT JOIN sys.foreign_keys fk ON fk.parent_object_id = t.object_id
-LEFT JOIN sys.check_constraints cc ON cc.parent_object_id = t.object_id
 WHERE t.is_ms_shipped = 0
-GROUP BY t.name
 ORDER BY t.name;
 GO

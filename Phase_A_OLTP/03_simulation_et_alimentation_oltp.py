@@ -197,7 +197,7 @@ def get_connection(
             f"Recherche SQL Server (base='{database}') | serveurs={servers} | pilotes={drivers}"
         )
 
-    server_with_master_only: list[tuple[str, str]] = []
+    server_with_master_only: list[tuple[int, str, str]] = []
     errors: list[str] = []
 
     for server in servers:
@@ -218,27 +218,37 @@ def get_connection(
                 err_msg = str(exc)
                 errors.append(f"[{server} | {driver}] {err_msg}")
                 # Si la base cible est introuvable/inaccessible mais que l'instance répond,
-                # on vérifie master pour produire un diagnostic exact.
+                # on vérifie master + version SQL Server pour produire un diagnostic exact.
                 if not server_reachable and ("4060" in err_msg or "18456" in err_msg):
                     master_str = _build_conn_str(driver, server, "master", trusted, trust_cert)
                     try:
                         mconn = pyodbc.connect(master_str, autocommit=True, timeout=4)
                         mcur = mconn.cursor()
-                        mcur.execute("SELECT DB_ID(?);", (database,))
-                        db_exists = mcur.fetchone()[0] is not None
+                        mcur.execute(
+                            "SELECT DB_ID(?), CAST(SERVERPROPERTY('ProductMajorVersion') AS INT);",
+                            (database,),
+                        )
+                        row = mcur.fetchone()
+                        db_exists = row[0] is not None
+                        major_ver = int(row[1]) if row[1] is not None else 0
                         mcur.close()
                         mconn.close()
                         server_reachable = True
                         if not db_exists:
-                            server_with_master_only.append((server, driver))
+                            server_with_master_only.append((major_ver, server, driver))
                         break
                     except pyodbc.Error:
                         pass
 
     if server_with_master_only:
-        srv, drv = server_with_master_only[0]
+        # Prioriser SQL Server 2016+ (v13+) et la version majeure la plus récente
+        server_with_master_only.sort(key=lambda item: (item[0] >= 13, item[0]), reverse=True)
+        major_ver, srv, drv = server_with_master_only[0]
+        ver_note = f"v{major_ver}"
+        if major_ver < 13:
+            ver_note += " - ATTENTION : SQL Server 2016+ (v13+) est requis pour le projet"
         raise RuntimeError(
-            f"SQL Server détecté sur '{srv}' (pilote '{drv}'), mais la base '{database}' "
+            f"SQL Server détecté sur '{srv}' ({ver_note}, pilote '{drv}'), mais la base '{database}' "
             f"n'existe pas encore sur cette instance.\n"
             f"Exécutez d'abord le schéma OLTP :\n"
             f'  sqlcmd -S "{srv}" -E -C -f 65001 -b -i Phase_A_OLTP\\01_creation_oltp.sql\n'
