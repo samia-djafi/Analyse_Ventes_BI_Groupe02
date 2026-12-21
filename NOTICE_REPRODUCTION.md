@@ -59,9 +59,9 @@ Ce guide décrit la procédure complète pour reconstruire à l'identique l'ense
 
 ## 7. Exécution complète en mode SQL (chemin principal, sans droits NTFS serveur)
 1. Copier `Phase_C_ETL/config.example.ps1` vers `Phase_C_ETL/config.local.ps1` (ignoré par Git) et ajuster `ServeurSQL` si besoin (`localhost` par défaut).
-2. Depuis la racine du projet (fonctionne même dans un dossier contenant des espaces) :
+2. Depuis la racine du projet (fonctionne même dans un dossier contenant des espaces ; `-ExecutionPolicy Bypass` évite tout blocage de signature sur un dossier téléchargé en ZIP sans modifier la politique système) :
    ```powershell
-   .\Phase_C_ETL\Executer_ETL_Phase_C.ps1 -Mode Sql -DeploySchema -RunTests
+   powershell -ExecutionPolicy Bypass -File "Phase_C_ETL\Executer_ETL_Phase_C.ps1" -Mode Sql -DeploySchema -RunTests
    ```
    - Déploie `07_creation_staging.sql`, `08_procedures_extraction.sql`, `09_procedures_qualite.sql`, `10_procedures_dimensions.sql`, `11_procedures_faits.sql` et `13_chargement_incremental.sql`.
    - Extrait l'OLTP vers `brut_oltp_*` et lit le CSV côté client via `SqlBulkCopy` (UTF-8, sans `BULK INSERT` serveur).
@@ -75,12 +75,12 @@ Ce guide décrit la procédure complète pour reconstruire à l'identique l'ense
 
 3. *(Approfondissement facultatif - Chargement incrémental)* Après un chargement initial réussi, pour injecter le lot delta (`00_sources/campagnes_promo_delta.csv`, `10` lignes `PRO-101..PRO-110`) sans vider le DWH :
    ```powershell
-   .\Phase_C_ETL\Executer_ETL_Phase_C.ps1 -Mode Sql -Incremental
+   powershell -ExecutionPolicy Bypass -File "Phase_C_ETL\Executer_ETL_Phase_C.ps1" -Mode Sql -Incremental
    ```
 
 ## 8. Exécution des packages SSIS dans Visual Studio (`F5`) ou via `dtexec`
 
-1. Exécuter `Pkg_01_Sources_Staging.dtsx` puis `Pkg_02_Staging_DWH.dtsx` (via `F5` dans Visual Studio après déploiement des scripts `07..11` et `13`, ou via `.\Phase_C_ETL\Executer_ETL_Phase_C.ps1 -Mode Ssis` si le runtime SSIS autonome est installé).
+1. Exécuter `Pkg_01_Sources_Staging.dtsx` puis `Pkg_02_Staging_DWH.dtsx` (via `F5` dans Visual Studio après déploiement des scripts `07..11` et `13`, ou via `powershell -ExecutionPolicy Bypass -File "Phase_C_ETL\Executer_ETL_Phase_C.ps1" -Mode Ssis` si le runtime SSIS autonome est installé).
    *(Note : dans `Project.params`, `Pkg_01` et `Pkg_03`, les chemins par défaut sont relatifs (`00_sources\...`) et résolus dynamiquement via `dbo.etl_config` (`CHEMIN_CSV_RESOLU`) initialisé par `Executer_ETL_Phase_C.ps1`.)*
 2. *(Optionnel)* `Pkg_03_Incremental_DWH.dtsx` (ou `-Mode Ssis -Incremental`) exécute le chargement incrémental sur `00_sources/campagnes_promo_delta.csv`.
 
@@ -120,6 +120,6 @@ Consulter `Phase_D_Exploitation/doc_Phase_D_Exploitation.md` pour la synthèse c
 1. Ouvrir `Phase_D_Exploitation/20_TableauDeBord_Gr02.pbix` dans **Power BI Desktop**.
 2. Le rapport est connecté en **Connexion directe (`Connect live`)** sur `localhost` → base `Gr02_Ventes_Cube` → cube `Cube_Gr02_Ventes`.
 3. **Ordre impératif de mise à jour :**
-   1. Phase C ETL (`Executer_ETL_Phase_C.ps1 -Mode Sql`)
-   2. Traitement du cube SSAS (`17_deploiement_cube_ssas.ps1`)
+   1. Phase C ETL (`powershell -ExecutionPolicy Bypass -File "Phase_C_ETL\Executer_ETL_Phase_C.ps1" -Mode Sql`)
+   2. Traitement du cube SSAS (`powershell -ExecutionPolicy Bypass -File "Phase_D_Exploitation\17_deploiement_cube_ssas.ps1"`)
    3. **Actualiser** dans Power BI Desktop.
