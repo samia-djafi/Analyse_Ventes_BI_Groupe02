@@ -15,14 +15,15 @@ Concevoir une solution décisionnelle complète (OLTP, entrepôt multidimensionn
 
 ## Technologies
 
-| Domaine | Technologies |
-|---|---|
-| Bases de données | SQL Server, T-SQL, SSMS |
-| ETL | SSIS, Visual Studio, Python |
-| OLAP / Cube multidimensionnel | SSAS, MDX |
-| Analyse et simulation | Python, pandas, NumPy |
-| Visualisation | Power BI Desktop |
-| Versionnement | Git, GitHub |
+| Domaine | Technologies | Versions (référence) |
+|---|---|---|
+| Bases de données | SQL Server, T-SQL, SSMS | SQL Server 2025 RTM (`17.0.1000.7`, min. 2016 / v13+), SSMS 22 (`22.11.12315.225`) |
+| Pilote ODBC | Microsoft ODBC Driver for SQL Server | `ODBC Driver 18` (`2018.0186.0002.01`, repli `ODBC Driver 17` `2017.1710.0006.01`) |
+| ETL | SSIS, Visual Studio, Python | Visual Studio Community 2026 (`18.12.12430.235`), ext. SSIS `v2.2`, `DTExec` `17.0.1000.7` |
+| OLAP / Cube multidimensionnel | SSAS Multidimensional, MDX | SQL Server Analysis Services 2025 (`17.0.1000.7`, `msmdsrv` `17.0.25.218`), ext. SSAS `v4.0.0` |
+| Analyse et simulation | Python, pandas, NumPy, pyodbc | Python `3.14.7` (`pandas==3.1.0`, `numpy==2.5.4`, `pyodbc==5.5.0`) |
+| Visualisation | Power BI Desktop | `2.158.1304.0 (26.09)` (64-bit) |
+| Versionnement | Git, GitHub | `.gitattributes` (CSV sources préservés en `binary`) |
 
 ## Architecture du projet
 
@@ -56,6 +57,7 @@ Consulter [`NOTICE_REPRODUCTION.md`](NOTICE_REPRODUCTION.md) pour les prérequis
 ├── requirements.txt                           # Dépendances Python (pandas, pyodbc, numpy, etc.)
 ├── journal_decisions.md                       # Journal des décisions de conception
 ├── .gitignore                                 # Exclusions Git
+├── .gitattributes                             # Préservation binaire des CSV sources (CRLF / SHA-256)
 │
 ├── 00_config/
 │   └── simulation_config.json                 # Paramètres reproductibles de la simulation 

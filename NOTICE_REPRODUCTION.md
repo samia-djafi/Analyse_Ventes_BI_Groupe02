@@ -7,18 +7,32 @@ Pour chaque étape, j'ai indiqué la méthode manuelle (SSMS / Visual Studio) et
 
 ## Avant de commencer (prérequis)
 
+### Versions des outils (environnement de référence)
+
+| Outil | Version de référence testée | Remarque |
+|---|---|---|
+| **SQL Server** | Microsoft SQL Server 2025 RTM — `17.0.1000.7` (Standard Developer Edition, 64-bit) | Minimum requis : SQL Server 2016+ (`v13+`) ; collation `French_CI_AS` |
+| **SSMS** | SQL Server Management Studio 22 — `22.11.12315.225` | Pour exécuter les scripts SQL/MDX manuellement |
+| **SSAS (Multidimensional)** | `17.0.1000.7` (`msmdsrv.exe` `17.0.25.218`) | Requis pour déployer le cube et ouvrir le `.pbix` |
+| **ODBC Driver for SQL Server** | `ODBC Driver 18 for SQL Server` (`2018.0186.0002.01`) | Repli compatible : `ODBC Driver 17` (`2017.1710.0006.01`) |
+| **Visual Studio / SSDT** | Visual Studio Community 2026 — `18.12.12430.235` | Ext. SSIS `v2.2` (`DTExec.exe` `17.0.1000.7`) & ext. SSAS `v4.0.0` |
+| **Power BI Desktop** | `2.158.1304.0 (26.09)` (64-bit) | Mode *Connect live* sur `Cube_Gr02_Ventes` |
+| **Python** | `3.14.7` | Dépendances figées : `pandas==3.1.0`, `numpy==2.5.4`, `pyodbc==5.5.0` |
+
+### Vérifications initiales
+
 1. Vérifier que **SQL Server** est bien démarré (`localhost`) avec l'authentification Windows.
-2. Vérifier que **SQL Server Analysis Services (SSAS)** est démarré si vous voulez déployer le cube et ouvrir le tableau de bord Power BI.
+2. Vérifier que **SQL Server Analysis Services (SSAS Multidimensional)** est démarré si vous voulez déployer le cube et ouvrir le tableau de bord Power BI.
 3. Installer les bibliothèques Python depuis la racine du projet (dans un terminal) :
    ```powershell
    pip install -r requirements.txt
    ```
-4. *(Vérification simple)* Ne jamais modifier le fichier source `00_sources\campagnes_promotionnelles_externes.csv`.  
+4. *(Vérification simple)* Ne jamais modifier le fichier source `00_sources\campagnes_promotionnelles_externes.csv` (`6 309` octets, encodage `UTF-8 avec BOM`, fins de ligne `CRLF` préservées par `.gitattributes`).  
    Pour vérifier qu'il est intact :
    ```powershell
    Get-FileHash .\00_sources\campagnes_promotionnelles_externes.csv -Algorithm SHA256
    ```
-   Empreinte attendue : `bf4bfd403d0a9aa25286b3a23988cb7dad470ed40c6e7d15a8f89ff40dce79d4`
+   Empreinte attendue (`00_sources\campagnes_promotionnelles_externes.csv.sha256`) : `bf4bfd403d0a9aa25286b3a23988cb7dad470ed40c6e7d15a8f89ff40dce79d4`
 
 ---
 

@@ -1,0 +1,3 @@
+# Conserver les octets exacts (encodage UTF-8 BOM et fins de ligne CRLF) des fichiers CSV sources
+# afin que l'empreinte SHA-256 et la taille en octets restent identiques apres clonage ou telechargement ZIP GitHub.
+00_sources/*.csv binary
