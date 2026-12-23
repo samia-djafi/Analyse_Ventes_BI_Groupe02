@@ -9,9 +9,14 @@ Pour chaque phase, la méthode manuelle (SSMS / Visual Studio) et les commandes 
 >    Attention : les packages utilisent des paramètres de package (onglet `Parameters` à l'intérieur de `Pkg_01_Sources_Staging.dtsx` et `Pkg_03_Incremental_DWH.dtsx`), et non uniquement `Project.params`.
 > 2. **Nom de serveur SQL Server / SSAS (si différent de `localhost`)**  
 >    Si votre instance SQL Server ou SSAS n'est pas `localhost` (ex. `.\SQLEXPRESS`, `NOM_PC\INSTANCE`), remplacez `localhost` partout selon le tableau récapitulatif à la fin de ce document.
-> 3. **Ne pas modifier ni ré-enregistrer le CSV source avec Excel**  
+> 3. **Détection automatique SQL et chemin relatif en solution de secours (fallback)**  
+>    Le projet SSIS `Phase_C_ETL\Gr02_Projet_SSIS\` intègre le mécanisme de repli sur les chemins CSV relatifs via `dbo.etl_config` (`CHEMIN_CSV_RESOLU`, initialisé par `Executer_ETL_Phase_C.ps1`) ainsi que deux tâches PowerShell de secours :
+>    - `PRC - Detecter Serveur SQL` (en entrée de `Pkg_01`, `Pkg_02` et `Pkg_03`) : détecte automatiquement l'instance SQL Server locale (registre Windows, `localhost`, `.`, `(local)`, `(localdb)\MSSQLLocalDB`) si `ServeurSQL` est inaccessible ou ne contient pas la base attendue.
+>    - `PRC - Detecter Chemin CSV` (après `SQL - Resoudre Chemin CSV` dans `Pkg_01` et `SQL - Resoudre Chemin CSV Delta` dans `Pkg_03`) : si le chemin transmis n'existe pas sur le disque (clé `CHEMIN_CSV_RESOLU` absente ou ancien chemin déplacé), recherche automatiquement le fichier `00_sources\...` (profondeur max 3) dans le dossier courant, le profil utilisateur (`Desktop`, `Bureau`, `Downloads`, `Documents`, `OneDrive`) et les disques fixes.  
+>    *Mécanisme de secours (fallback) :* les packages ont été validés par `DTExec 130 /Validate` et `ExecProcTask.LoadFromXML` (SSIS 170), mais leur exécution complète hors Visual Studio nécessite le runtime Integration Services (sinon, erreur `0xC000F427` — lancer via **F5** dans Visual Studio ou utiliser `Executer_ETL_Phase_C.ps1 -Mode Sql`).
+> 4. **Ne pas modifier ni ré-enregistrer le CSV source avec Excel**  
 >    Ne pas ouvrir/enregistrer `00_sources\campagnes_promotionnelles_externes.csv` avec Excel : cela casse l'encodage `UTF-8 avec BOM`, le séparateur `;` ou les fins de ligne `CRLF`, et invalide l'empreinte SHA-256.
-> 4. **Scripts destructeurs (réinitialisation des bases)**  
+> 5. **Scripts destructeurs (réinitialisation des bases)**  
 >    Les scripts `01_creation_oltp.sql`, `05_creation_dwh.sql`, `07_creation_staging.sql`, ainsi que l'exécution initiale ETL, suppriment ou vident les tables existantes. Ne les relancez pas si vous souhaitez conserver des données ajoutées ensuite (ex. après le chargement incrémental).
 
 ---
