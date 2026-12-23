@@ -46,6 +46,9 @@ Le projet est organisé en quatre phases techniques (complétées par les livrab
 
 Consulter [`NOTICE_REPRODUCTION.md`](NOTICE_REPRODUCTION.md) pour les prérequis, l'ordre d'exécution et les instructions de reproduction du projet.
 
+> [!CAUTION]
+> **Auto-détection SQL et chemin relatif (repli / fallback) :** le projet SSIS (`Phase_C_ETL/Gr02_Projet_SSIS/`) intègre deux tâches PowerShell de secours : `PRC - Detecter Serveur SQL` (détection de l'instance SQL Server locale) et `PRC - Detecter Chemin CSV` (recherche du CSV dans le profil utilisateur et les disques fixes si le chemin relatif ou `dbo.etl_config.CHEMIN_CSV_RESOLU` est absent/invalide). Ces mécanismes jouent **en cas de repli (fallback)** (voir [`NOTICE_REPRODUCTION.md`](NOTICE_REPRODUCTION.md) pour les limites et consignes d'utilisation).
+
 **Convention de nommage :** le préfixe `Gr02_` est réservé aux bases de données (`Gr02_Ventes_OLTP`, `Gr02_Ventes_Staging`, `Gr02_Ventes_DWH`).
 
 ## Structure du dépôt
@@ -91,7 +94,7 @@ Consulter [`NOTICE_REPRODUCTION.md`](NOTICE_REPRODUCTION.md) pour les prérequis
 │   ├── Executer_ETL_Phase_C.ps1               # Lanceur principal ETL 
 │   ├── config.example.ps1                     # Modèle de configuration locale (serveur SQL, chemins)
 │   ├── doc_Phase_C.md                         # Documentation de la Phase C
-│   └── Gr02_Projet_SSIS/                      # Projet Visual Studio SSIS (Pkg_01, Pkg_02, Pkg_03, Project.params, .conmgr)
+│   └── Gr02_Projet_SSIS/                      # Projet Visual Studio SSIS (Pkg_01, Pkg_02, Pkg_03, Project.params, .conmgr, auto-détection SQL en fallback)
 │
 ├── Phase_D_Exploitation/
 │   ├── 15_requetes_analytiques.sql            # 5 requêtes SQL analytiques répondant aux besoins décisionnels R1..R5
