@@ -93,7 +93,7 @@ GO
 
 CREATE TABLE dbo.etl_config (
     cle         VARCHAR(50)   NOT NULL,
-    valeur      NVARCHAR(200) NOT NULL,
+    valeur      NVARCHAR(500) NOT NULL,
     description NVARCHAR(300) NULL,
     CONSTRAINT PK_etl_config PRIMARY KEY CLUSTERED (cle)
 );

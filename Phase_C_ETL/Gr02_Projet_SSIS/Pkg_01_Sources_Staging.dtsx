@@ -5,6 +5,7 @@
   DTS:CreationName="Microsoft.Package"
   DTS:CreatorComputerName="WORKSTATION"
   DTS:CreatorName="BI_PhaseC"
+  DTS:DelayValidation="True"
   DTS:DTSID="{D7BB9137-F49A-49F8-9E6B-A9B8A978178E}"
   DTS:ExecutableType="Microsoft.Package"
   DTS:LastModifiedProductVersion="17.0.1016.0"
@@ -12,8 +13,8 @@
   DTS:ObjectName="Pkg_01_Sources_Staging"
   DTS:PackageType="5"
   DTS:ProtectionLevel="0"
-  DTS:VersionBuild="4"
-  DTS:VersionGUID="{8C669BA3-5E9E-4737-ABB0-B1BCECB54DFB}">
+  DTS:VersionBuild="6"
+  DTS:VersionGUID="{B93E851E-CC99-40B7-B6AD-41A53F254EFA}">
   <DTS:Property
     DTS:Name="PackageFormatVersion">8</DTS:Property>
   <DTS:ConnectionManagers>
@@ -24,7 +25,7 @@
       DTS:DTSID="{AE4C5B77-FC7C-426E-966D-179D3B8AF8CD}"
       DTS:ObjectName="CM_CSV_Campagnes">
       <DTS:PropertyExpression
-        DTS:Name="ConnectionString">@[User::CheminCSVEffectif]</DTS:PropertyExpression>
+        DTS:Name="ConnectionString">TRIM(REPLACE(REPLACE(@[User::CheminCSVEffectif], "\r", ""), "\n", ""))</DTS:PropertyExpression>
       <DTS:ObjectData>
         <DTS:ConnectionManager
           DTS:Format="Delimited"
@@ -115,10 +116,11 @@
     <DTS:ConnectionManager
       DTS:refId="Package.ConnectionManagers[CM_OLTP]"
       DTS:CreationName="OLEDB"
+      DTS:DelayValidation="True"
       DTS:DTSID="{CE191E39-D595-4A8B-AA15-048DB93FDE9F}"
       DTS:ObjectName="CM_OLTP">
       <DTS:PropertyExpression
-        DTS:Name="ConnectionString">"Data Source=" + @[$Package::ServeurSQL] + ";Initial Catalog=" + @[$Package::BaseOLTP] + ";Provider=MSOLEDBSQL19.1;Integrated Security=SSPI;Trust Server Certificate=True;"</DTS:PropertyExpression>
+        DTS:Name="ConnectionString">"Data Source=" + TRIM(REPLACE(REPLACE(@[User::ServeurSQLEffectif], "\r", ""), "\n", "")) + ";Initial Catalog=" + @[$Package::BaseOLTP] + ";Provider=MSOLEDBSQL19.1;Integrated Security=SSPI;Trust Server Certificate=True;"</DTS:PropertyExpression>
       <DTS:ObjectData>
         <DTS:ConnectionManager
           DTS:ConnectRetryCount="1"
@@ -129,10 +131,11 @@
     <DTS:ConnectionManager
       DTS:refId="Package.ConnectionManagers[CM_Staging]"
       DTS:CreationName="OLEDB"
+      DTS:DelayValidation="True"
       DTS:DTSID="{4E89F612-7A2D-42C8-AD0F-0C2A3E9B07BB}"
       DTS:ObjectName="CM_Staging">
       <DTS:PropertyExpression
-        DTS:Name="ConnectionString">"Data Source=" + @[$Package::ServeurSQL] + ";Initial Catalog=" + @[$Package::BaseStaging] + ";Provider=MSOLEDBSQL19.1;Integrated Security=SSPI;Trust Server Certificate=True;"</DTS:PropertyExpression>
+        DTS:Name="ConnectionString">"Data Source=" + TRIM(REPLACE(REPLACE(@[User::ServeurSQLEffectif], "\r", ""), "\n", "")) + ";Initial Catalog=" + @[$Package::BaseStaging] + ";Provider=MSOLEDBSQL19.1;Integrated Security=SSPI;Trust Server Certificate=True;"</DTS:PropertyExpression>
       <DTS:ObjectData>
         <DTS:ConnectionManager
           DTS:ConnectRetryCount="1"
@@ -269,6 +272,15 @@
       DTS:ObjectName="RunId">
       <DTS:VariableValue
         DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{C708DBFF-F9D5-480F-914B-1BB2D586CCF7}"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="ServeurSQLEffectif">
+      <DTS:VariableValue
+        DTS:DataType="8">localhost</DTS:VariableValue>
     </DTS:Variable>
   </DTS:Variables>
   <DTS:Executables>
@@ -1266,6 +1278,7 @@
     <DTS:Executable
       DTS:refId="Package\DFT - Extraire OLTP vers Brut"
       DTS:CreationName="Microsoft.Pipeline"
+      DTS:DelayValidation="True"
       DTS:DTSID="{988625A7-6FBB-4E56-A09E-086641212A13}"
       DTS:ExecutableType="Microsoft.Pipeline"
       DTS:LocaleID="-1"
@@ -4921,8 +4934,50 @@
       </DTS:ObjectData>
     </DTS:Executable>
     <DTS:Executable
+      DTS:refId="Package\PRC - Detecter Chemin CSV"
+      DTS:CreationName="Microsoft.ExecuteProcess"
+      DTS:DelayValidation="True"
+      DTS:DTSID="{8AFDC676-B9E5-4F00-A779-01190A34EFD8}"
+      DTS:ExecutableType="Microsoft.ExecuteProcess"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="PRC - Detecter Chemin CSV"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:PropertyExpression
+        DTS:Name="Arguments">"-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"&amp; { param($p) if($p){$p=$p.Trim().Replace('/','\\')}; if($p -and (Test-Path -LiteralPath $p -PathType Leaf)){ [Console]::Out.Write((Resolve-Path -LiteralPath $p).Path); exit 0 }; if(-not $p){ [Console]::Error.WriteLine('Empty CSV path'); exit 1 }; $i=$p.IndexOf('00_sources\\',[StringComparison]::OrdinalIgnoreCase); $rel=if($i -ge 0){$p.Substring($i)}else{$p.TrimStart('\\')}; if($rel -match '^[A-Za-z]:\\\\'){ [Console]::Error.WriteLine('CSV not found: '+$p); exit 1 }; $skip='^(Windows|Program Files.*|ProgramData|\\$Recycle\\.Bin|System Volume Information|PerfLogs|AppData|node_modules|\\.git)$'; $roots=@((Get-Location).Path); $u=$env:USERPROFILE; if($u){ foreach($s in @('Desktop','Bureau','Downloads','Documents','OneDrive\\Desktop','OneDrive\\Documents','OneDrive','')){ $d=if($s){Join-Path $u $s}else{$u}; if(Test-Path $d){ $roots+=$d } } }; try{ [IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq 'Fixed' -and $_.IsReady } | ForEach-Object { $roots+=$_.RootDirectory.FullName } } catch{}; $seen=@{}; $q=New-Object Collections.Queue; foreach($r in $roots){ $k=$r.TrimEnd('\\').ToLowerInvariant(); if(-not $seen.ContainsKey($k)){ $seen[$k]=$true; $q.Enqueue(@($r,0)) } }; while($q.Count -gt 0){ $item=$q.Dequeue(); $dir=$item[0]; $dep=[int]$item[1]; try{ $cand=Join-Path $dir $rel; if(Test-Path -LiteralPath $cand -PathType Leaf){ [Console]::Out.Write((Resolve-Path -LiteralPath $cand).Path); exit 0 } } catch{}; if($dep -lt 3){ try{ foreach($sub in [IO.Directory]::EnumerateDirectories($dir)){ $nm=[IO.Path]::GetFileName($sub); if($nm -match $skip){continue}; $k=$sub.ToLowerInvariant(); if(-not $seen.ContainsKey($k)){ $seen[$k]=$true; $q.Enqueue(@($sub,($dep+1))) } } } catch{} } }; [Console]::Error.WriteLine('CSV not found: '+$p); exit 1 } '" + REPLACE(TRIM(REPLACE(REPLACE(@[User::CheminCSVEffectif], "\r", ""), "\n", "")), "'", "''") + "'\""</DTS:PropertyExpression>
+      <DTS:ObjectData>
+        <ExecuteProcessData
+          Executable="C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"
+          Arguments="-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &quot;&amp; { param($p) if($p){$p=$p.Trim().Replace('/','\')}; if($p -and (Test-Path -LiteralPath $p -PathType Leaf)){ [Console]::Out.Write((Resolve-Path -LiteralPath $p).Path); exit 0 }; if(-not $p){ [Console]::Error.WriteLine('Empty CSV path'); exit 1 }; $i=$p.IndexOf('00_sources\',[StringComparison]::OrdinalIgnoreCase); $rel=if($i -ge 0){$p.Substring($i)}else{$p.TrimStart('\')}; if($rel -match '^[A-Za-z]:\\'){ [Console]::Error.WriteLine('CSV not found: '+$p); exit 1 }; $skip='^(Windows|Program Files.*|ProgramData|\$Recycle\.Bin|System Volume Information|PerfLogs|AppData|node_modules|\.git)$'; $roots=@((Get-Location).Path); $u=$env:USERPROFILE; if($u){ foreach($s in @('Desktop','Bureau','Downloads','Documents','OneDrive\Desktop','OneDrive\Documents','OneDrive','')){ $d=if($s){Join-Path $u $s}else{$u}; if(Test-Path $d){ $roots+=$d } } }; try{ [IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq 'Fixed' -and $_.IsReady } | ForEach-Object { $roots+=$_.RootDirectory.FullName } } catch{}; $seen=@{}; $q=New-Object Collections.Queue; foreach($r in $roots){ $k=$r.TrimEnd('\').ToLowerInvariant(); if(-not $seen.ContainsKey($k)){ $seen[$k]=$true; $q.Enqueue(@($r,0)) } }; while($q.Count -gt 0){ $item=$q.Dequeue(); $dir=$item[0]; $dep=[int]$item[1]; try{ $cand=Join-Path $dir $rel; if(Test-Path -LiteralPath $cand -PathType Leaf){ [Console]::Out.Write((Resolve-Path -LiteralPath $cand).Path); exit 0 } } catch{}; if($dep -lt 3){ try{ foreach($sub in [IO.Directory]::EnumerateDirectories($dir)){ $nm=[IO.Path]::GetFileName($sub); if($nm -match $skip){continue}; $k=$sub.ToLowerInvariant(); if(-not $seen.ContainsKey($k)){ $seen[$k]=$true; $q.Enqueue(@($sub,($dep+1))) } } } catch{} } }; [Console]::Error.WriteLine('CSV not found: '+$p); exit 1 } '00_sources\campagnes_promotionnelles_externes.csv'&quot;"
+          TimeOut="60"
+          StandardOutputVariable="User::CheminCSVEffectif"
+          WindowStyle="Hidden" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\PRC - Detecter Serveur SQL"
+      DTS:CreationName="Microsoft.ExecuteProcess"
+      DTS:DTSID="{EAE0055D-CBC9-4210-9914-0487B2E9CE80}"
+      DTS:ExecutableType="Microsoft.ExecuteProcess"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="PRC - Detecter Serveur SQL"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:PropertyExpression
+        DTS:Name="Arguments">"-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"&amp; { param($s,$d) $c=@($s); @('HKLM:\\SOFTWARE\\Microsoft\\Microsoft SQL Server\\Instance Names\\SQL','HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Microsoft SQL Server\\Instance Names\\SQL') | ForEach-Object { if (Test-Path $_) { (Get-ItemProperty $_ -EA SilentlyContinue).PSObject.Properties | Where-Object { $_.Name -notmatch '^PS' } | ForEach-Object { if ($_.Name -eq 'MSSQLSERVER') { $c+='localhost' } else { $c+=('localhost\\'+$_.Name) } } } }; $c+=@('localhost','.','(local)','(localdb)\\MSSQLLocalDB'); $seen=@{}; $fb=$null; foreach($x in $c){ if(-not $x){continue}; $k=$x.ToLowerInvariant(); if($seen.ContainsKey($k)){continue}; $seen[$k]=$true; try{ $cn=New-Object Data.SqlClient.SqlConnection ('Server='+$x+';Integrated Security=True;TrustServerCertificate=True;Connection Timeout=3'); $cn.Open(); try{ $cm=$cn.CreateCommand(); $cm.CommandText='SELECT CAST(SERVERPROPERTY(''ProductMajorVersion'') AS INT), CASE WHEN DB_ID(@d) IS NULL THEN 0 ELSE 1 END'; [void]$cm.Parameters.AddWithValue('@d',$d); $r=$cm.ExecuteReader(); if($r.Read() -and [int]$r[0] -ge 13){ if([int]$r[1] -eq 1){ [Console]::Out.Write($x); $r.Close(); $cn.Close(); exit 0 }; if(-not $fb){ $fb=$x } }; $r.Close() } finally { $cn.Close() } } catch{} }; if($fb){ [Console]::Out.Write($fb); exit 0 }; [Console]::Error.WriteLine('No local SQL Server instance reachable'); exit 1 } '" + REPLACE(@[$Package::ServeurSQL], "'", "''") + "' '" + REPLACE(@[$Package::BaseOLTP], "'", "''") + "'\""</DTS:PropertyExpression>
+      <DTS:ObjectData>
+        <ExecuteProcessData
+          Executable="C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"
+          Arguments="-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &quot;&amp; { param($s,$d) $c=@($s); @('HKLM:\SOFTWARE\Microsoft\Microsoft SQL Server\Instance Names\SQL','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Microsoft SQL Server\Instance Names\SQL') | ForEach-Object { if (Test-Path $_) { (Get-ItemProperty $_ -EA SilentlyContinue).PSObject.Properties | Where-Object { $_.Name -notmatch '^PS' } | ForEach-Object { if ($_.Name -eq 'MSSQLSERVER') { $c+='localhost' } else { $c+=('localhost\'+$_.Name) } } } }; $c+=@('localhost','.','(local)','(localdb)\MSSQLLocalDB'); $seen=@{}; $fb=$null; foreach($x in $c){ if(-not $x){continue}; $k=$x.ToLowerInvariant(); if($seen.ContainsKey($k)){continue}; $seen[$k]=$true; try{ $cn=New-Object Data.SqlClient.SqlConnection ('Server='+$x+';Integrated Security=True;TrustServerCertificate=True;Connection Timeout=3'); $cn.Open(); try{ $cm=$cn.CreateCommand(); $cm.CommandText='SELECT CAST(SERVERPROPERTY(''ProductMajorVersion'') AS INT), CASE WHEN DB_ID(@d) IS NULL THEN 0 ELSE 1 END'; [void]$cm.Parameters.AddWithValue('@d',$d); $r=$cm.ExecuteReader(); if($r.Read() -and [int]$r[0] -ge 13){ if([int]$r[1] -eq 1){ [Console]::Out.Write($x); $r.Close(); $cn.Close(); exit 0 }; if(-not $fb){ $fb=$x } }; $r.Close() } finally { $cn.Close() } } catch{} }; if($fb){ [Console]::Out.Write($fb); exit 0 }; [Console]::Error.WriteLine('No local SQL Server instance reachable'); exit 1 } 'localhost' 'Gr02_Ventes_OLTP'&quot;"
+          TimeOut="60"
+          StandardOutputVariable="User::ServeurSQLEffectif"
+          WindowStyle="Hidden" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
       DTS:refId="Package\SQL - Cloturer Run"
       DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DelayValidation="True"
       DTS:DTSID="{B7610707-7517-4312-AD4C-9D4413971483}"
       DTS:ExecutableType="Microsoft.ExecuteSQLTask"
       DTS:LocaleID="-1"
@@ -4945,6 +5000,7 @@
     <DTS:Executable
       DTS:refId="Package\SQL - Demarrer Run"
       DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DelayValidation="True"
       DTS:DTSID="{17899BD6-0C1A-494B-A5C2-B72ABBA6F5A4}"
       DTS:ExecutableType="Microsoft.ExecuteSQLTask"
       DTS:LocaleID="-1"
@@ -4967,6 +5023,7 @@
     <DTS:Executable
       DTS:refId="Package\SQL - Maj NumLigne"
       DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DelayValidation="True"
       DTS:DTSID="{F97EDA17-4D12-4CD5-BF5B-38760EF67C15}"
       DTS:ExecutableType="Microsoft.ExecuteSQLTask"
       DTS:LocaleID="-1"
@@ -5031,6 +5088,7 @@
     <DTS:Executable
       DTS:refId="Package\SQL - Qualite"
       DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DelayValidation="True"
       DTS:DTSID="{FFD91EEB-A58F-4CF9-8FDB-2716A6C475C3}"
       DTS:ExecutableType="Microsoft.ExecuteSQLTask"
       DTS:LocaleID="-1"
@@ -5059,6 +5117,7 @@
     <DTS:Executable
       DTS:refId="Package\SQL - Resoudre Chemin CSV"
       DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DelayValidation="True"
       DTS:DTSID="{360605F1-FE75-4BDF-85BE-1BE542CDB5C7}"
       DTS:ExecutableType="Microsoft.ExecuteSQLTask"
       DTS:LocaleID="-1"
@@ -5085,6 +5144,7 @@
     <DTS:Executable
       DTS:refId="Package\SQL - Tracer Comptages"
       DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DelayValidation="True"
       DTS:DTSID="{F8C68FD8-7460-4D30-AA55-D1D002A4DA55}"
       DTS:ExecutableType="Microsoft.ExecuteSQLTask"
       DTS:LocaleID="-1"
@@ -5245,6 +5305,7 @@
     <DTS:Executable
       DTS:refId="Package\SQL - Vider Brut"
       DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DelayValidation="True"
       DTS:DTSID="{A94F5AD7-59F6-4B5E-A907-7939CCE4A388}"
       DTS:ExecutableType="Microsoft.ExecuteSQLTask"
       DTS:LocaleID="-1"
@@ -5259,6 +5320,14 @@
     </DTS:Executable>
   </DTS:Executables>
   <DTS:PrecedenceConstraints>
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[C0]"
+      DTS:CreationName=""
+      DTS:DTSID="{FCB05658-F8F4-4CAD-8D97-D1F23CE6D297}"
+      DTS:From="Package\PRC - Detecter Serveur SQL"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="C0"
+      DTS:To="Package\SQL - Demarrer Run" />
     <DTS:PrecedenceConstraint
       DTS:refId="Package.PrecedenceConstraints[C1]"
       DTS:CreationName=""
@@ -5282,6 +5351,14 @@
       DTS:From="Package\SQL - Resoudre Chemin CSV"
       DTS:LogicalAnd="True"
       DTS:ObjectName="C3"
+      DTS:To="Package\PRC - Detecter Chemin CSV" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[C3b]"
+      DTS:CreationName=""
+      DTS:DTSID="{E88CE482-A7B6-48D7-B871-D85DD2857F89}"
+      DTS:From="Package\PRC - Detecter Chemin CSV"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="C3b"
       DTS:To="Package\DFT - Extraire OLTP vers Brut" />
     <DTS:PrecedenceConstraint
       DTS:refId="Package.PrecedenceConstraints[C4]"
@@ -5396,129 +5473,49 @@
         <NodeLayout
           Size="213,42"
           Id="Package\DFT - Extraire CSV vers Brut"
-          TopLeft="8.50000000000006,413.5" />
+          TopLeft="8.50000000000009,617.5" />
         <NodeLayout
           Size="219,42"
           Id="Package\DFT - Extraire OLTP vers Brut"
-          TopLeft="5.50000000000004,311.5" />
+          TopLeft="5.50000000000007,515.5" />
+        <NodeLayout
+          Size="209,42"
+          Id="Package\PRC - Detecter Chemin CSV"
+          TopLeft="10.5000000000001,413.5" />
+        <NodeLayout
+          Size="210,42"
+          Id="Package\PRC - Detecter Serveur SQL"
+          TopLeft="10,5.5" />
         <NodeLayout
           Size="168,42"
           Id="Package\SQL - Cloturer Run"
-          TopLeft="31.0000000000001,821.5" />
+          TopLeft="31.0000000000001,1025.5" />
         <NodeLayout
           Size="175,42"
           Id="Package\SQL - Demarrer Run"
-          TopLeft="27.5,5.5" />
+          TopLeft="27.5,107.5" />
         <NodeLayout
           Size="176,42"
           Id="Package\SQL - Maj NumLigne"
-          TopLeft="27.0000000000001,515.5" />
+          TopLeft="27.0000000000001,719.5" />
         <NodeLayout
           Size="141,42"
           Id="Package\SQL - Qualite"
-          TopLeft="44.5000000000001,617.5" />
+          TopLeft="44.5000000000001,821.5" />
         <NodeLayout
           Size="213,42"
           Id="Package\SQL - Resoudre Chemin CSV"
-          TopLeft="8.50000000000003,209.5" />
+          TopLeft="8.50000000000004,311.5" />
         <NodeLayout
           Size="194,42"
           Id="Package\SQL - Tracer Comptages"
-          TopLeft="18.0000000000001,719.5" />
+          TopLeft="18.0000000000001,923.5" />
         <NodeLayout
           Size="155,42"
           Id="Package\SQL - Vider Brut"
-          TopLeft="37.5,107.5" />
+          TopLeft="37.5,209.5" />
         <EdgeLayout
-          Id="Package.PrecedenceConstraints[C1]"
-          TopLeft="115,47.5">
-          <EdgeLayout.Curve>
-            <mssgle:Curve
-              StartConnector="{assembly:Null}"
-              EndConnector="0,60"
-              Start="0,0"
-              End="0,52.5">
-              <mssgle:Curve.Segments>
-                <mssgle:SegmentCollection
-                  Capacity="5">
-                  <mssgle:LineSegment
-                    End="0,52.5" />
-                </mssgle:SegmentCollection>
-              </mssgle:Curve.Segments>
-            </mssgle:Curve>
-          </EdgeLayout.Curve>
-          <EdgeLayout.Labels>
-            <EdgeLabelCollection />
-          </EdgeLayout.Labels>
-        </EdgeLayout>
-        <EdgeLayout
-          Id="Package.PrecedenceConstraints[C2]"
-          TopLeft="115,149.5">
-          <EdgeLayout.Curve>
-            <mssgle:Curve
-              StartConnector="{assembly:Null}"
-              EndConnector="0,60"
-              Start="0,0"
-              End="0,52.5">
-              <mssgle:Curve.Segments>
-                <mssgle:SegmentCollection
-                  Capacity="5">
-                  <mssgle:LineSegment
-                    End="0,52.5" />
-                </mssgle:SegmentCollection>
-              </mssgle:Curve.Segments>
-            </mssgle:Curve>
-          </EdgeLayout.Curve>
-          <EdgeLayout.Labels>
-            <EdgeLabelCollection />
-          </EdgeLayout.Labels>
-        </EdgeLayout>
-        <EdgeLayout
-          Id="Package.PrecedenceConstraints[C3]"
-          TopLeft="115,251.5">
-          <EdgeLayout.Curve>
-            <mssgle:Curve
-              StartConnector="{assembly:Null}"
-              EndConnector="0,60"
-              Start="0,0"
-              End="0,52.5">
-              <mssgle:Curve.Segments>
-                <mssgle:SegmentCollection
-                  Capacity="5">
-                  <mssgle:LineSegment
-                    End="0,52.5" />
-                </mssgle:SegmentCollection>
-              </mssgle:Curve.Segments>
-            </mssgle:Curve>
-          </EdgeLayout.Curve>
-          <EdgeLayout.Labels>
-            <EdgeLabelCollection />
-          </EdgeLayout.Labels>
-        </EdgeLayout>
-        <EdgeLayout
-          Id="Package.PrecedenceConstraints[C4]"
-          TopLeft="115,353.5">
-          <EdgeLayout.Curve>
-            <mssgle:Curve
-              StartConnector="{assembly:Null}"
-              EndConnector="0,60"
-              Start="0,0"
-              End="0,52.5">
-              <mssgle:Curve.Segments>
-                <mssgle:SegmentCollection
-                  Capacity="5">
-                  <mssgle:LineSegment
-                    End="0,52.5" />
-                </mssgle:SegmentCollection>
-              </mssgle:Curve.Segments>
-            </mssgle:Curve>
-          </EdgeLayout.Curve>
-          <EdgeLayout.Labels>
-            <EdgeLabelCollection />
-          </EdgeLayout.Labels>
-        </EdgeLayout>
-        <EdgeLayout
-          Id="Package.PrecedenceConstraints[C5]"
+          Id="Package.PrecedenceConstraints[C3b]"
           TopLeft="115,455.5">
           <EdgeLayout.Curve>
             <mssgle:Curve
@@ -5540,7 +5537,95 @@
           </EdgeLayout.Labels>
         </EdgeLayout>
         <EdgeLayout
-          Id="Package.PrecedenceConstraints[C6]"
+          Id="Package.PrecedenceConstraints[C0]"
+          TopLeft="115,47.5">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="0,60"
+              Start="0,0"
+              End="0,52.5">
+              <mssgle:Curve.Segments>
+                <mssgle:SegmentCollection
+                  Capacity="5">
+                  <mssgle:LineSegment
+                    End="0,52.5" />
+                </mssgle:SegmentCollection>
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <EdgeLabelCollection />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package.PrecedenceConstraints[C1]"
+          TopLeft="115,149.5">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="0,60"
+              Start="0,0"
+              End="0,52.5">
+              <mssgle:Curve.Segments>
+                <mssgle:SegmentCollection
+                  Capacity="5">
+                  <mssgle:LineSegment
+                    End="0,52.5" />
+                </mssgle:SegmentCollection>
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <EdgeLabelCollection />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package.PrecedenceConstraints[C2]"
+          TopLeft="115,251.5">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="0,60"
+              Start="0,0"
+              End="0,52.5">
+              <mssgle:Curve.Segments>
+                <mssgle:SegmentCollection
+                  Capacity="5">
+                  <mssgle:LineSegment
+                    End="0,52.5" />
+                </mssgle:SegmentCollection>
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <EdgeLabelCollection />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package.PrecedenceConstraints[C3]"
+          TopLeft="115,353.5">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="0,60"
+              Start="0,0"
+              End="0,52.5">
+              <mssgle:Curve.Segments>
+                <mssgle:SegmentCollection
+                  Capacity="5">
+                  <mssgle:LineSegment
+                    End="0,52.5" />
+                </mssgle:SegmentCollection>
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <EdgeLabelCollection />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package.PrecedenceConstraints[C4]"
           TopLeft="115,557.5">
           <EdgeLayout.Curve>
             <mssgle:Curve
@@ -5562,7 +5647,7 @@
           </EdgeLayout.Labels>
         </EdgeLayout>
         <EdgeLayout
-          Id="Package.PrecedenceConstraints[C7]"
+          Id="Package.PrecedenceConstraints[C5]"
           TopLeft="115,659.5">
           <EdgeLayout.Curve>
             <mssgle:Curve
@@ -5584,8 +5669,52 @@
           </EdgeLayout.Labels>
         </EdgeLayout>
         <EdgeLayout
-          Id="Package.PrecedenceConstraints[C8]"
+          Id="Package.PrecedenceConstraints[C6]"
           TopLeft="115,761.5">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="0,60"
+              Start="0,0"
+              End="0,52.5">
+              <mssgle:Curve.Segments>
+                <mssgle:SegmentCollection
+                  Capacity="5">
+                  <mssgle:LineSegment
+                    End="0,52.5" />
+                </mssgle:SegmentCollection>
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <EdgeLabelCollection />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package.PrecedenceConstraints[C7]"
+          TopLeft="115,863.5">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="0,60"
+              Start="0,0"
+              End="0,52.5">
+              <mssgle:Curve.Segments>
+                <mssgle:SegmentCollection
+                  Capacity="5">
+                  <mssgle:LineSegment
+                    End="0,52.5" />
+                </mssgle:SegmentCollection>
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <EdgeLabelCollection />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package.PrecedenceConstraints[C8]"
+          TopLeft="115,965.5">
           <EdgeLayout.Curve>
             <mssgle:Curve
               StartConnector="{assembly:Null}"
@@ -5620,5 +5749,677 @@
       </GraphLayout>
     </LayoutInfo>
   </DtsEventHandler>
+  <TaskHost
+    design-time-name="Package\DFT - Extraire CSV vers Brut">
+    <LayoutInfo>
+      <GraphLayout
+        Capacity="16" xmlns="clr-namespace:Microsoft.SqlServer.IntegrationServices.Designer.Model.Serialization;assembly=Microsoft.SqlServer.IntegrationServices.Graph" xmlns:mssgle="clr-namespace:Microsoft.SqlServer.Graph.LayoutEngine;assembly=Microsoft.SqlServer.Graph" xmlns:assembly="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:mssgm="clr-namespace:Microsoft.SqlServer.Graph.Model;assembly=Microsoft.SqlServer.Graph">
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire CSV vers Brut\DST - brut_csv_campagnes_promo"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire CSV vers Brut\DER - Tracabilite CSV"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire CSV vers Brut\DST - Rejets FlatFile"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire CSV vers Brut\DER - Erreur CSV"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire CSV vers Brut\CNT - NbLignesCSV"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire CSV vers Brut\SRC - CSV Campagnes"
+          TopLeft="NaN,NaN" />
+        <EdgeLayout
+          Id="Package\DFT - Extraire CSV vers Brut.Paths[Row Count Output 1]"
+          TopLeft="NaN,NaN">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="{assembly:Null}"
+              Start="0,0"
+              End="0,0">
+              <mssgle:Curve.Segments>
+                <assembly:Null />
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="0,0,0,0"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package\DFT - Extraire CSV vers Brut.Paths[Flat File Source Output]"
+          TopLeft="NaN,NaN">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="{assembly:Null}"
+              Start="0,0"
+              End="0,0">
+              <mssgle:Curve.Segments>
+                <assembly:Null />
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="0,0,0,0"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package\DFT - Extraire CSV vers Brut.Paths[Flat File Source Error Output]"
+          TopLeft="NaN,NaN">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="{assembly:Null}"
+              Start="0,0"
+              End="0,0">
+              <mssgle:Curve.Segments>
+                <assembly:Null />
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="0,0,0,0"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package\DFT - Extraire CSV vers Brut.Paths[Erreur CSV Output]"
+          TopLeft="NaN,NaN">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="{assembly:Null}"
+              Start="0,0"
+              End="0,0">
+              <mssgle:Curve.Segments>
+                <assembly:Null />
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="0,0,0,0"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package\DFT - Extraire CSV vers Brut.Paths[Derived Column Output]"
+          TopLeft="NaN,NaN">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="{assembly:Null}"
+              Start="0,0"
+              End="0,0">
+              <mssgle:Curve.Segments>
+                <assembly:Null />
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="0,0,0,0"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+      </GraphLayout>
+    </LayoutInfo>
+  </TaskHost>
+  <TaskHost
+    design-time-name="Package\DFT - Extraire OLTP vers Brut">
+    <LayoutInfo>
+      <GraphLayout
+        Capacity="64" xmlns="clr-namespace:Microsoft.SqlServer.IntegrationServices.Designer.Model.Serialization;assembly=Microsoft.SqlServer.IntegrationServices.Graph" xmlns:mssgle="clr-namespace:Microsoft.SqlServer.Graph.LayoutEngine;assembly=Microsoft.SqlServer.Graph" xmlns:assembly="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:mssgm="clr-namespace:Microsoft.SqlServer.Graph.Model;assembly=Microsoft.SqlServer.Graph">
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\DER - Trace Magasin"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\DST - brut_oltp_Magasin"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\SRC - OLTP Produit"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\DST - brut_oltp_Categorie"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\DST - brut_oltp_Ticket"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\DER - Trace LigneVente"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\CNT - LigneVente"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\SRC - OLTP Zone"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\DER - Trace Zone"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\DER - Trace Client"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\DST - brut_oltp_LigneVente"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\SRC - OLTP Magasin"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\DER - Trace Ticket"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\DER - Trace Categorie"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\DST - brut_oltp_Produit"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\CNT - Zone"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\CNT - Ticket"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\SRC - OLTP Categorie"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\CNT - Produit"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\SRC - OLTP Ticket"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\DST - brut_oltp_Zone"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\CNT - Magasin"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\DER - Trace Produit"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\DST - brut_oltp_Client"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\SRC - OLTP LigneVente"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\CNT - Client"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\SRC - OLTP Client"
+          TopLeft="NaN,NaN" />
+        <NodeLayout
+          Size="NaN,NaN"
+          Id="Package\DFT - Extraire OLTP vers Brut\CNT - Categorie"
+          TopLeft="NaN,NaN" />
+        <EdgeLayout
+          Id="Package\DFT - Extraire OLTP vers Brut.Paths[SRC - OLTP Zone_Out]"
+          TopLeft="NaN,NaN">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="{assembly:Null}"
+              Start="0,0"
+              End="0,0">
+              <mssgle:Curve.Segments>
+                <assembly:Null />
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="0,0,0,0"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package\DFT - Extraire OLTP vers Brut.Paths[SRC - OLTP Ticket_Out]"
+          TopLeft="NaN,NaN">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="{assembly:Null}"
+              Start="0,0"
+              End="0,0">
+              <mssgle:Curve.Segments>
+                <assembly:Null />
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="0,0,0,0"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package\DFT - Extraire OLTP vers Brut.Paths[SRC - OLTP Produit_Out]"
+          TopLeft="NaN,NaN">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="{assembly:Null}"
+              Start="0,0"
+              End="0,0">
+              <mssgle:Curve.Segments>
+                <assembly:Null />
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="0,0,0,0"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package\DFT - Extraire OLTP vers Brut.Paths[SRC - OLTP Magasin_Out]"
+          TopLeft="NaN,NaN">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="{assembly:Null}"
+              Start="0,0"
+              End="0,0">
+              <mssgle:Curve.Segments>
+                <assembly:Null />
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="0,0,0,0"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package\DFT - Extraire OLTP vers Brut.Paths[SRC - OLTP LigneVente_Out]"
+          TopLeft="NaN,NaN">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="{assembly:Null}"
+              Start="0,0"
+              End="0,0">
+              <mssgle:Curve.Segments>
+                <assembly:Null />
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="0,0,0,0"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package\DFT - Extraire OLTP vers Brut.Paths[SRC - OLTP Client_Out]"
+          TopLeft="NaN,NaN">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="{assembly:Null}"
+              Start="0,0"
+              End="0,0">
+              <mssgle:Curve.Segments>
+                <assembly:Null />
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="0,0,0,0"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package\DFT - Extraire OLTP vers Brut.Paths[SRC - OLTP Categorie_Out]"
+          TopLeft="NaN,NaN">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="{assembly:Null}"
+              Start="0,0"
+              End="0,0">
+              <mssgle:Curve.Segments>
+                <assembly:Null />
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="0,0,0,0"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package\DFT - Extraire OLTP vers Brut.Paths[DER - Trace Zone_Out]"
+          TopLeft="NaN,NaN">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="{assembly:Null}"
+              Start="0,0"
+              End="0,0">
+              <mssgle:Curve.Segments>
+                <assembly:Null />
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="0,0,0,0"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package\DFT - Extraire OLTP vers Brut.Paths[DER - Trace Ticket_Out]"
+          TopLeft="NaN,NaN">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="{assembly:Null}"
+              Start="0,0"
+              End="0,0">
+              <mssgle:Curve.Segments>
+                <assembly:Null />
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="0,0,0,0"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package\DFT - Extraire OLTP vers Brut.Paths[DER - Trace Produit_Out]"
+          TopLeft="NaN,NaN">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="{assembly:Null}"
+              Start="0,0"
+              End="0,0">
+              <mssgle:Curve.Segments>
+                <assembly:Null />
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="0,0,0,0"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package\DFT - Extraire OLTP vers Brut.Paths[DER - Trace Magasin_Out]"
+          TopLeft="NaN,NaN">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="{assembly:Null}"
+              Start="0,0"
+              End="0,0">
+              <mssgle:Curve.Segments>
+                <assembly:Null />
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="0,0,0,0"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package\DFT - Extraire OLTP vers Brut.Paths[DER - Trace LigneVente_Out]"
+          TopLeft="NaN,NaN">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="{assembly:Null}"
+              Start="0,0"
+              End="0,0">
+              <mssgle:Curve.Segments>
+                <assembly:Null />
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="0,0,0,0"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package\DFT - Extraire OLTP vers Brut.Paths[DER - Trace Client_Out]"
+          TopLeft="NaN,NaN">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="{assembly:Null}"
+              Start="0,0"
+              End="0,0">
+              <mssgle:Curve.Segments>
+                <assembly:Null />
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="0,0,0,0"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package\DFT - Extraire OLTP vers Brut.Paths[DER - Trace Categorie_Out]"
+          TopLeft="NaN,NaN">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="{assembly:Null}"
+              Start="0,0"
+              End="0,0">
+              <mssgle:Curve.Segments>
+                <assembly:Null />
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="0,0,0,0"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package\DFT - Extraire OLTP vers Brut.Paths[CNT - Zone_Out]"
+          TopLeft="NaN,NaN">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="{assembly:Null}"
+              Start="0,0"
+              End="0,0">
+              <mssgle:Curve.Segments>
+                <assembly:Null />
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="0,0,0,0"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package\DFT - Extraire OLTP vers Brut.Paths[CNT - Ticket_Out]"
+          TopLeft="NaN,NaN">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="{assembly:Null}"
+              Start="0,0"
+              End="0,0">
+              <mssgle:Curve.Segments>
+                <assembly:Null />
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="0,0,0,0"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package\DFT - Extraire OLTP vers Brut.Paths[CNT - Produit_Out]"
+          TopLeft="NaN,NaN">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="{assembly:Null}"
+              Start="0,0"
+              End="0,0">
+              <mssgle:Curve.Segments>
+                <assembly:Null />
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="0,0,0,0"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package\DFT - Extraire OLTP vers Brut.Paths[CNT - Magasin_Out]"
+          TopLeft="NaN,NaN">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="{assembly:Null}"
+              Start="0,0"
+              End="0,0">
+              <mssgle:Curve.Segments>
+                <assembly:Null />
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="0,0,0,0"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package\DFT - Extraire OLTP vers Brut.Paths[CNT - LigneVente_Out]"
+          TopLeft="NaN,NaN">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="{assembly:Null}"
+              Start="0,0"
+              End="0,0">
+              <mssgle:Curve.Segments>
+                <assembly:Null />
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="0,0,0,0"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package\DFT - Extraire OLTP vers Brut.Paths[CNT - Client_Out]"
+          TopLeft="NaN,NaN">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="{assembly:Null}"
+              Start="0,0"
+              End="0,0">
+              <mssgle:Curve.Segments>
+                <assembly:Null />
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="0,0,0,0"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package\DFT - Extraire OLTP vers Brut.Paths[CNT - Categorie_Out]"
+          TopLeft="NaN,NaN">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="{assembly:Null}"
+              Start="0,0"
+              End="0,0">
+              <mssgle:Curve.Segments>
+                <assembly:Null />
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="0,0,0,0"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+      </GraphLayout>
+    </LayoutInfo>
+  </TaskHost>
 </Objects>]]></DTS:DesignTimeProperties>
 </DTS:Executable>

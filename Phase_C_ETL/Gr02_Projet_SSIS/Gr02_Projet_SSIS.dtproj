@@ -501,10 +501,10 @@
                 <SSIS:Property SSIS:Name="Name">Pkg_01_Sources_Staging</SSIS:Property>
                 <SSIS:Property SSIS:Name="VersionMajor">1</SSIS:Property>
                 <SSIS:Property SSIS:Name="VersionMinor">0</SSIS:Property>
-                <SSIS:Property SSIS:Name="VersionBuild">4</SSIS:Property>
+                <SSIS:Property SSIS:Name="VersionBuild">6</SSIS:Property>
                 <SSIS:Property SSIS:Name="VersionComments">
                 </SSIS:Property>
-                <SSIS:Property SSIS:Name="VersionGUID">{8C669BA3-5E9E-4737-ABB0-B1BCECB54DFB}</SSIS:Property>
+                <SSIS:Property SSIS:Name="VersionGUID">{B93E851E-CC99-40B7-B6AD-41A53F254EFA}</SSIS:Property>
                 <SSIS:Property SSIS:Name="PackageFormatVersion">8</SSIS:Property>
                 <SSIS:Property SSIS:Name="Description">
                 </SSIS:Property>

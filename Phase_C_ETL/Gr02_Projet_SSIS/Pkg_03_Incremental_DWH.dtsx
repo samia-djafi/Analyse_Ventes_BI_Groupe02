@@ -1,4 +1,4 @@
-﻿<?xml version="1.0"?>
+<?xml version="1.0"?>
 <DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
   DTS:refId="Package"
   DTS:CreationDate="12/14/2026 5:25:00 PM"
@@ -13,7 +13,8 @@
   DTS:PackageType="5"
   DTS:ProtectionLevel="0"
   DTS:VersionBuild="2"
-  DTS:VersionGUID="{F37D57D3-A43A-46D7-A976-C49418236D42}">
+  DTS:VersionGUID="{F37D57D3-A43A-46D7-A976-C49418236D42}"
+  DTS:DelayValidation="True">
   <DTS:Property
     DTS:Name="PackageFormatVersion">8</DTS:Property>
   <DTS:ConnectionManagers>
@@ -24,7 +25,7 @@
       DTS:DTSID="{AE4C5B77-FC7C-426E-966D-179D3B8AF8CD}"
       DTS:ObjectName="CM_CSV_Campagnes">
       <DTS:PropertyExpression
-        DTS:Name="ConnectionString">@[User::CheminCSVEffectif]</DTS:PropertyExpression>
+        DTS:Name="ConnectionString">TRIM(REPLACE(REPLACE(@[User::CheminCSVEffectif], "\r", ""), "\n", ""))</DTS:PropertyExpression>
       <DTS:ObjectData>
         <DTS:ConnectionManager
           DTS:Format="Delimited"
@@ -115,10 +116,11 @@
     <DTS:ConnectionManager
       DTS:refId="Package.ConnectionManagers[CM_Staging]"
       DTS:CreationName="OLEDB"
+      DTS:DelayValidation="True"
       DTS:DTSID="{4E89F612-7A2D-42C8-AD0F-0C2A3E9B07BB}"
       DTS:ObjectName="CM_Staging">
       <DTS:PropertyExpression
-        DTS:Name="ConnectionString">"Data Source=" + @[$Package::ServeurSQL] + ";Initial Catalog=" + @[$Package::BaseStaging] + ";Provider=MSOLEDBSQL19.1;Integrated Security=SSPI;Trust Server Certificate=True;"</DTS:PropertyExpression>
+        DTS:Name="ConnectionString">"Data Source=" + TRIM(REPLACE(REPLACE(@[User::ServeurSQLEffectif], "\r", ""), "\n", "")) + ";Initial Catalog=" + @[$Package::BaseStaging] + ";Provider=MSOLEDBSQL19.1;Integrated Security=SSPI;Trust Server Certificate=True;"</DTS:PropertyExpression>
       <DTS:ObjectData>
         <DTS:ConnectionManager
           DTS:ConnectRetryCount="1"
@@ -159,6 +161,15 @@
   <DTS:Variables>
     <DTS:Variable
       DTS:CreationName=""
+      DTS:DTSID="{D6CF6109-C2A8-4D2E-892B-70F90FF56B7F}"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="ServeurSQLEffectif">
+      <DTS:VariableValue
+        DTS:DataType="8">localhost</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
       DTS:DTSID="{B1111111-1111-4111-8111-111111111101}"
       DTS:IncludeInDebugDump="2345"
       DTS:Namespace="User"
@@ -186,6 +197,47 @@
     </DTS:Variable>
   </DTS:Variables>
   <DTS:Executables>
+    <DTS:Executable
+      DTS:refId="Package\PRC - Detecter Chemin CSV"
+      DTS:CreationName="Microsoft.ExecuteProcess"
+      DTS:DelayValidation="True"
+      DTS:DTSID="{0F2215B0-DECA-4E2F-830B-B706973F7811}"
+      DTS:ExecutableType="Microsoft.ExecuteProcess"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="PRC - Detecter Chemin CSV"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:PropertyExpression
+        DTS:Name="Arguments">"-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"&amp; { param($p) if($p){$p=$p.Trim().Replace('/','\\')}; if($p -and (Test-Path -LiteralPath $p -PathType Leaf)){ [Console]::Out.Write((Resolve-Path -LiteralPath $p).Path); exit 0 }; if(-not $p){ [Console]::Error.WriteLine('Empty CSV path'); exit 1 }; $i=$p.IndexOf('00_sources\\',[StringComparison]::OrdinalIgnoreCase); $rel=if($i -ge 0){$p.Substring($i)}else{$p.TrimStart('\\')}; if($rel -match '^[A-Za-z]:\\\\'){ [Console]::Error.WriteLine('CSV not found: '+$p); exit 1 }; $skip='^(Windows|Program Files.*|ProgramData|\\$Recycle\\.Bin|System Volume Information|PerfLogs|AppData|node_modules|\\.git)$'; $roots=@((Get-Location).Path); $u=$env:USERPROFILE; if($u){ foreach($s in @('Desktop','Bureau','Downloads','Documents','OneDrive\\Desktop','OneDrive\\Documents','OneDrive','')){ $d=if($s){Join-Path $u $s}else{$u}; if(Test-Path $d){ $roots+=$d } } }; try{ [IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq 'Fixed' -and $_.IsReady } | ForEach-Object { $roots+=$_.RootDirectory.FullName } } catch{}; $seen=@{}; $q=New-Object Collections.Queue; foreach($r in $roots){ $k=$r.TrimEnd('\\').ToLowerInvariant(); if(-not $seen.ContainsKey($k)){ $seen[$k]=$true; $q.Enqueue(@($r,0)) } }; while($q.Count -gt 0){ $item=$q.Dequeue(); $dir=$item[0]; $dep=[int]$item[1]; try{ $cand=Join-Path $dir $rel; if(Test-Path -LiteralPath $cand -PathType Leaf){ [Console]::Out.Write((Resolve-Path -LiteralPath $cand).Path); exit 0 } } catch{}; if($dep -lt 3){ try{ foreach($sub in [IO.Directory]::EnumerateDirectories($dir)){ $nm=[IO.Path]::GetFileName($sub); if($nm -match $skip){continue}; $k=$sub.ToLowerInvariant(); if(-not $seen.ContainsKey($k)){ $seen[$k]=$true; $q.Enqueue(@($sub,($dep+1))) } } } catch{} } }; [Console]::Error.WriteLine('CSV not found: '+$p); exit 1 } '" + REPLACE(TRIM(REPLACE(REPLACE(@[User::CheminCSVEffectif], "\r", ""), "\n", "")), "'", "''") + "'\""</DTS:PropertyExpression>
+      <DTS:ObjectData>
+        <ExecuteProcessData
+          Executable="C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"
+          Arguments="-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &quot;&amp; { param($p) if($p){$p=$p.Trim().Replace('/','\')}; if($p -and (Test-Path -LiteralPath $p -PathType Leaf)){ [Console]::Out.Write((Resolve-Path -LiteralPath $p).Path); exit 0 }; if(-not $p){ [Console]::Error.WriteLine('Empty CSV path'); exit 1 }; $i=$p.IndexOf('00_sources\',[StringComparison]::OrdinalIgnoreCase); $rel=if($i -ge 0){$p.Substring($i)}else{$p.TrimStart('\')}; if($rel -match '^[A-Za-z]:\\'){ [Console]::Error.WriteLine('CSV not found: '+$p); exit 1 }; $skip='^(Windows|Program Files.*|ProgramData|\$Recycle\.Bin|System Volume Information|PerfLogs|AppData|node_modules|\.git)$'; $roots=@((Get-Location).Path); $u=$env:USERPROFILE; if($u){ foreach($s in @('Desktop','Bureau','Downloads','Documents','OneDrive\Desktop','OneDrive\Documents','OneDrive','')){ $d=if($s){Join-Path $u $s}else{$u}; if(Test-Path $d){ $roots+=$d } } }; try{ [IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq 'Fixed' -and $_.IsReady } | ForEach-Object { $roots+=$_.RootDirectory.FullName } } catch{}; $seen=@{}; $q=New-Object Collections.Queue; foreach($r in $roots){ $k=$r.TrimEnd('\').ToLowerInvariant(); if(-not $seen.ContainsKey($k)){ $seen[$k]=$true; $q.Enqueue(@($r,0)) } }; while($q.Count -gt 0){ $item=$q.Dequeue(); $dir=$item[0]; $dep=[int]$item[1]; try{ $cand=Join-Path $dir $rel; if(Test-Path -LiteralPath $cand -PathType Leaf){ [Console]::Out.Write((Resolve-Path -LiteralPath $cand).Path); exit 0 } } catch{}; if($dep -lt 3){ try{ foreach($sub in [IO.Directory]::EnumerateDirectories($dir)){ $nm=[IO.Path]::GetFileName($sub); if($nm -match $skip){continue}; $k=$sub.ToLowerInvariant(); if(-not $seen.ContainsKey($k)){ $seen[$k]=$true; $q.Enqueue(@($sub,($dep+1))) } } } catch{} } }; [Console]::Error.WriteLine('CSV not found: '+$p); exit 1 } '00_sources\campagnes_promo_delta.csv'&quot;"
+          TimeOut="60"
+          StandardOutputVariable="User::CheminCSVEffectif"
+          WindowStyle="Hidden" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\PRC - Detecter Serveur SQL"
+      DTS:CreationName="Microsoft.ExecuteProcess"
+      DTS:DTSID="{3E6FCED1-BEE0-43C1-81D5-7B6F4C882374}"
+      DTS:ExecutableType="Microsoft.ExecuteProcess"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="PRC - Detecter Serveur SQL"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:PropertyExpression
+        DTS:Name="Arguments">"-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"&amp; { param($s,$d) $c=@($s); @('HKLM:\\SOFTWARE\\Microsoft\\Microsoft SQL Server\\Instance Names\\SQL','HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Microsoft SQL Server\\Instance Names\\SQL') | ForEach-Object { if (Test-Path $_) { (Get-ItemProperty $_ -EA SilentlyContinue).PSObject.Properties | Where-Object { $_.Name -notmatch '^PS' } | ForEach-Object { if ($_.Name -eq 'MSSQLSERVER') { $c+='localhost' } else { $c+=('localhost\\'+$_.Name) } } } }; $c+=@('localhost','.','(local)','(localdb)\\MSSQLLocalDB'); $seen=@{}; $fb=$null; foreach($x in $c){ if(-not $x){continue}; $k=$x.ToLowerInvariant(); if($seen.ContainsKey($k)){continue}; $seen[$k]=$true; try{ $cn=New-Object Data.SqlClient.SqlConnection ('Server='+$x+';Integrated Security=True;TrustServerCertificate=True;Connection Timeout=3'); $cn.Open(); try{ $cm=$cn.CreateCommand(); $cm.CommandText='SELECT CAST(SERVERPROPERTY(''ProductMajorVersion'') AS INT), CASE WHEN DB_ID(@d) IS NULL THEN 0 ELSE 1 END'; [void]$cm.Parameters.AddWithValue('@d',$d); $r=$cm.ExecuteReader(); if($r.Read() -and [int]$r[0] -ge 13){ if([int]$r[1] -eq 1){ [Console]::Out.Write($x); $r.Close(); $cn.Close(); exit 0 }; if(-not $fb){ $fb=$x } }; $r.Close() } finally { $cn.Close() } } catch{} }; if($fb){ [Console]::Out.Write($fb); exit 0 }; [Console]::Error.WriteLine('No local SQL Server instance reachable'); exit 1 } '" + REPLACE(@[$Package::ServeurSQL], "'", "''") + "' '" + REPLACE(@[$Package::BaseStaging], "'", "''") + "'\""</DTS:PropertyExpression>
+      <DTS:ObjectData>
+        <ExecuteProcessData
+          Executable="C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"
+          Arguments="-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &quot;&amp; { param($s,$d) $c=@($s); @('HKLM:\SOFTWARE\Microsoft\Microsoft SQL Server\Instance Names\SQL','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Microsoft SQL Server\Instance Names\SQL') | ForEach-Object { if (Test-Path $_) { (Get-ItemProperty $_ -EA SilentlyContinue).PSObject.Properties | Where-Object { $_.Name -notmatch '^PS' } | ForEach-Object { if ($_.Name -eq 'MSSQLSERVER') { $c+='localhost' } else { $c+=('localhost\'+$_.Name) } } } }; $c+=@('localhost','.','(local)','(localdb)\MSSQLLocalDB'); $seen=@{}; $fb=$null; foreach($x in $c){ if(-not $x){continue}; $k=$x.ToLowerInvariant(); if($seen.ContainsKey($k)){continue}; $seen[$k]=$true; try{ $cn=New-Object Data.SqlClient.SqlConnection ('Server='+$x+';Integrated Security=True;TrustServerCertificate=True;Connection Timeout=3'); $cn.Open(); try{ $cm=$cn.CreateCommand(); $cm.CommandText='SELECT CAST(SERVERPROPERTY(''ProductMajorVersion'') AS INT), CASE WHEN DB_ID(@d) IS NULL THEN 0 ELSE 1 END'; [void]$cm.Parameters.AddWithValue('@d',$d); $r=$cm.ExecuteReader(); if($r.Read() -and [int]$r[0] -ge 13){ if([int]$r[1] -eq 1){ [Console]::Out.Write($x); $r.Close(); $cn.Close(); exit 0 }; if(-not $fb){ $fb=$x } }; $r.Close() } finally { $cn.Close() } } catch{} }; if($fb){ [Console]::Out.Write($fb); exit 0 }; [Console]::Error.WriteLine('No local SQL Server instance reachable'); exit 1 } 'localhost' 'Gr02_Ventes_Staging'&quot;"
+          StandardOutputVariable="User::ServeurSQLEffectif"
+          WindowStyle="Hidden"
+          TimeOut="60" />
+      </DTS:ObjectData>
+    </DTS:Executable>
     <DTS:Executable
       DTS:refId="Package\DFT - Extraire CSV vers Brut"
       DTS:CreationName="Microsoft.Pipeline"
@@ -1184,7 +1236,8 @@
       DTS:ExecutableType="Microsoft.ExecuteSQLTask"
       DTS:LocaleID="-1"
       DTS:ObjectName="SQL - Charger Fait Promos Incremental"
-      DTS:ThreadHint="0">
+      DTS:ThreadHint="0"
+      DTS:DelayValidation="True">
       <DTS:Variables />
       <DTS:ObjectData>
         <SQLTask:SqlTaskData
@@ -1206,7 +1259,8 @@
       DTS:ExecutableType="Microsoft.ExecuteSQLTask"
       DTS:LocaleID="-1"
       DTS:ObjectName="SQL - Cloturer Run Incremental"
-      DTS:ThreadHint="0">
+      DTS:ThreadHint="0"
+      DTS:DelayValidation="True">
       <DTS:Variables />
       <DTS:ObjectData>
         <SQLTask:SqlTaskData
@@ -1228,7 +1282,8 @@
       DTS:ExecutableType="Microsoft.ExecuteSQLTask"
       DTS:LocaleID="-1"
       DTS:ObjectName="SQL - Demarrer Run Incremental"
-      DTS:ThreadHint="0">
+      DTS:ThreadHint="0"
+      DTS:DelayValidation="True">
       <DTS:Variables />
       <DTS:ObjectData>
         <SQLTask:SqlTaskData
@@ -1250,7 +1305,8 @@
       DTS:ExecutableType="Microsoft.ExecuteSQLTask"
       DTS:LocaleID="-1"
       DTS:ObjectName="SQL - Maj NumLigne CSV"
-      DTS:ThreadHint="0">
+      DTS:ThreadHint="0"
+      DTS:DelayValidation="True">
       <DTS:Variables />
       <DTS:ObjectData>
         <SQLTask:SqlTaskData
@@ -1272,7 +1328,8 @@
       DTS:ExecutableType="Microsoft.ExecuteSQLTask"
       DTS:LocaleID="-1"
       DTS:ObjectName="SQL - Qualite CSV Delta"
-      DTS:ThreadHint="0">
+      DTS:ThreadHint="0"
+      DTS:DelayValidation="True">
       <DTS:Variables />
       <DTS:ObjectData>
         <SQLTask:SqlTaskData
@@ -1294,7 +1351,8 @@
       DTS:ExecutableType="Microsoft.ExecuteSQLTask"
       DTS:LocaleID="-1"
       DTS:ObjectName="SQL - Resoudre Chemin CSV Delta"
-      DTS:ThreadHint="0">
+      DTS:ThreadHint="0"
+      DTS:DelayValidation="True">
       <DTS:Variables />
       <DTS:ObjectData>
         <SQLTask:SqlTaskData
@@ -1320,7 +1378,8 @@
       DTS:ExecutableType="Microsoft.ExecuteSQLTask"
       DTS:LocaleID="-1"
       DTS:ObjectName="SQL - Vider Brut CSV Delta"
-      DTS:ThreadHint="0">
+      DTS:ThreadHint="0"
+      DTS:DelayValidation="True">
       <DTS:Variables />
       <DTS:ObjectData>
         <SQLTask:SqlTaskData
@@ -1330,6 +1389,22 @@
     </DTS:Executable>
   </DTS:Executables>
   <DTS:PrecedenceConstraints>
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[C2b]"
+      DTS:CreationName=""
+      DTS:DTSID="{BCA1CFD3-AC13-47AF-B3A0-5F431B977445}"
+      DTS:From="Package\PRC - Detecter Chemin CSV"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="C2b"
+      DTS:To="Package\SQL - Vider Brut CSV Delta" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[C0]"
+      DTS:CreationName=""
+      DTS:DTSID="{13FE9BAB-6225-4DA3-875E-64A91FC013DB}"
+      DTS:From="Package\PRC - Detecter Serveur SQL"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="C0"
+      DTS:To="Package\SQL - Demarrer Run Incremental" />
     <DTS:PrecedenceConstraint
       DTS:refId="Package.PrecedenceConstraints[C1]"
       DTS:CreationName=""
@@ -1345,7 +1420,7 @@
       DTS:From="Package\SQL - Resoudre Chemin CSV Delta"
       DTS:LogicalAnd="True"
       DTS:ObjectName="C2"
-      DTS:To="Package\SQL - Vider Brut CSV Delta" />
+      DTS:To="Package\PRC - Detecter Chemin CSV" />
     <DTS:PrecedenceConstraint
       DTS:refId="Package.PrecedenceConstraints[C3]"
       DTS:CreationName=""
